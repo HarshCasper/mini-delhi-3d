@@ -1,0 +1,27 @@
+# project notes
+
+just dumping things i need to remember while building.
+
+## the otd feed
+
+- endpoint: `https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb?key=<KEY>`
+- format: gtfs-realtime protobuf
+- ~3000 entities per snapshot
+- every entity has lat/lon/speed/timestamp/trip.route_id
+- **no bearing** — have to derive it
+- **no current_stop_sequence** — drawer can't show "next stop"
+- every trip is `schedule_relationship: ADDED` — basically treat realtime as ground truth
+
+## static gtfs
+
+- bundle has no shapes.txt (the column exists in trips.txt but is empty)
+- only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
+- v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
+
+## design choices locked in
+
+- thin node proxy, key never ships to browser
+- mapbox dark + 3d buildings, buses float above building tops
+- linear interp between pings for the crowd, mapbox directions snap only for the followed bus
+- 5min ghost dropout
+- desktop-first, mobile "don't crash"
