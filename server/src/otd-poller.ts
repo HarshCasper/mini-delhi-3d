@@ -19,11 +19,14 @@ export async function pollOnce(key: string): Promise<void> {
   for (const e of feed.entity ?? []) {
     const v = e.vehicle;
     if (!v?.position) continue;
+    const lat = v.position.latitude;
+    const lon = v.position.longitude;
+    if (typeof lat !== 'number' || typeof lon !== 'number') continue;
     vehicles.push({
       id: e.id ?? v.vehicle?.id ?? '',
       route_id: v.trip?.routeId ?? '',
-      lat: v.position.latitude!,
-      lon: v.position.longitude!,
+      lat,
+      lon,
       speed_kmh: ((v.position.speed ?? 0) as number) * 3.6,
       bearing_deg: 0,
       last_ping_ts: Number(v.timestamp ?? feed_ts),
