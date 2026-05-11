@@ -1,0 +1,43 @@
+import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
+import type { Vehicle, Snapshot } from './types.js';
+
+const OTD_URL = 'https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb';
+
+let latest: Snapshot = { feed_ts: 0, vehicles: [] };
+
+export function getSnapshot(): Snapshot {
+  return latest;
+}
+
+export async function pollOnce(key: string): Promise<void> {
+  const res = await fetch(`${OTD_URL}?key=${encodeURIComponent(key)}`);
+  if (!res.ok) throw new Error(`otd ${res.status}`);
+  const buf = new Uint8Array(await res.arrayBuffer());
+  const feed = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buf);
+  const feed_ts = Number(feed.header?.timestamp ?? 0);
+  const vehicles: Vehicle[] = [];
+  for (const e of feed.entity ?? []) {
+    const v = e.vehicle;
+    if (!v?.position) continue;
+    vehicles.push({
+      id: e.id ?? v.vehicle?.id ?? '',
+      route_id: v.trip?.routeId ?? '',
+      lat: v.position.latitude!,
+      lon: v.position.longitude!,
+      speed_kmh: ((v.position.speed ?? 0) as number) * 3.6,
+      bearing_deg: 0,
+      last_ping_ts: Number(v.timestamp ?? feed_ts),
+      stale: false,
+    });
+  }
+  latest = { feed_ts, vehicles };
+}
+
+export function startPolling(key: string, intervalMs: number): void {
+  const tick = async () => {
+    try { await pollOnce(key); }
+    catch (err) { console.error('otd poll failed', err); }
+  };
+  void tick();
+  setInterval(tick, intervalMs);
+}
