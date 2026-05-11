@@ -11,7 +11,9 @@
   "dependencies": {
     "fastify": "^4.27.0",
     "@fastify/cors": "^9.0.1",
-    "dotenv": "^16.4.5"
+    "dotenv": "^16.4.5",
+    "gtfs-realtime-bindings": "^1.1.1",
+    "protobufjs": "^7.3.0"
   },
   "devDependencies": {
     "tsx": "^4.16.0",
