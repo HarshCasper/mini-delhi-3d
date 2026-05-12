@@ -18,6 +18,12 @@ just dumping things i need to remember while building.
 - only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
 - v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
 
+## bearing strategy
+
+- per-vehicle rolling buffer of last 5 pings
+- bearing = vector mean of pairwise bearings (smooths jitter at low speed)
+- vehicle at rest holds last known bearing (no recompute)
+
 ## design choices locked in
 
 - thin node proxy, key never ships to browser
