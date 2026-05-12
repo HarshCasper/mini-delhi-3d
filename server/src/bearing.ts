@@ -15,10 +15,14 @@ export function pushPing(id: string, lat: number, lon: number, ts: number): void
 export function getBearing(id: string): number {
   const buf = buffers.get(id);
   if (!buf || buf.length < 2) return 0;
-  // bearing from oldest in window to newest
-  const a = buf[0];
-  const b = buf[buf.length - 1];
-  return bearingDeg(a.lat, a.lon, b.lat, b.lon);
+  // average bearing across adjacent pairs to smooth jitter
+  let sx = 0, sy = 0;
+  for (let i = 1; i < buf.length; i++) {
+    const b = bearingDeg(buf[i - 1].lat, buf[i - 1].lon, buf[i].lat, buf[i].lon);
+    const r = (b * Math.PI) / 180;
+    sx += Math.cos(r); sy += Math.sin(r);
+  }
+  return ((Math.atan2(sy, sx) * 180) / Math.PI + 360) % 360;
 }
 
 function bearingDeg(aLat: number, aLon: number, bLat: number, bLon: number): number {
