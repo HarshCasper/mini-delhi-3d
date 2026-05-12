@@ -41,6 +41,8 @@ export async function pollOnce(key: string): Promise<void> {
     });
   }
   const filtered = vehicles.filter(withinDelhi);
+  const nowSec = Math.floor(Date.now() / 1000);
+  for (const v of filtered) v.stale = nowSec - v.last_ping_ts > 60;
   latest = { feed_ts, vehicles: filtered };
 }
 
