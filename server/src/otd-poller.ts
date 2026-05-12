@@ -1,5 +1,6 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import type { Vehicle, Snapshot } from './types.js';
+import { withinDelhi } from './data-quality.js';
 
 const OTD_URL = 'https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb';
 
@@ -33,7 +34,8 @@ export async function pollOnce(key: string): Promise<void> {
       stale: false,
     });
   }
-  latest = { feed_ts, vehicles };
+  const filtered = vehicles.filter(withinDelhi);
+  latest = { feed_ts, vehicles: filtered };
 }
 
 export function startPolling(key: string, intervalMs: number): void {
