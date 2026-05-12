@@ -1,6 +1,7 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import type { Vehicle, Snapshot } from './types.js';
-import { withinDelhi } from './data-quality.js';
+import { withinDelhi, isPlausibleStep } from './data-quality.js';
+import { pushPing, getBearing, getLastPing } from './bearing.js';
 
 const OTD_URL = 'https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb';
 
@@ -23,14 +24,19 @@ export async function pollOnce(key: string): Promise<void> {
     const lat = v.position.latitude;
     const lon = v.position.longitude;
     if (typeof lat !== 'number' || typeof lon !== 'number') continue;
+    const id = e.id ?? v.vehicle?.id ?? '';
+    const ts = Number(v.timestamp ?? feed_ts);
+    const prev = getLastPing(id);
+    if (prev && !isPlausibleStep(prev.lat, prev.lon, prev.ts, lat, lon, ts)) continue;
+    pushPing(id, lat, lon, ts);
     vehicles.push({
-      id: e.id ?? v.vehicle?.id ?? '',
+      id,
       route_id: v.trip?.routeId ?? '',
       lat,
       lon,
       speed_kmh: ((v.position.speed ?? 0) as number) * 3.6,
-      bearing_deg: 0,
-      last_ping_ts: Number(v.timestamp ?? feed_ts),
+      bearing_deg: getBearing(id),
+      last_ping_ts: ts,
       stale: false,
     });
   }
