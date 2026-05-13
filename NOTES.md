@@ -2,6 +2,13 @@
 
 just dumping things i need to remember while building.
 
+## route join rate
+
+- realtime feed: 1071 unique route_ids
+- static routes.txt: 2403
+- overlap: 291 (~27%)
+- remaining 73% live routes have no static metadata — display as "Route {id}" gray
+
 ## the otd feed
 
 - endpoint: `https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb?key=<KEY>`
