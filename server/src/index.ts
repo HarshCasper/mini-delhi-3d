@@ -14,6 +14,22 @@ app.get('/health', async () => {
 
 app.get('/vehicles', async () => getSnapshot());
 
+app.get('/stats', async () => {
+  const snap = getSnapshot();
+  let known = 0, stale = 0;
+  for (const v of snap.vehicles) {
+    if (v.agency) known++;
+    if (v.stale) stale++;
+  }
+  return {
+    feed_ts: snap.feed_ts,
+    total: snap.vehicles.length,
+    known_route: known,
+    unknown_route: snap.vehicles.length - known,
+    stale,
+  };
+});
+
 loadRoutes();
 const key = process.env.OTD_KEY;
 if (!key) throw new Error('OTD_KEY missing');
