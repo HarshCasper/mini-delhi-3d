@@ -5,7 +5,12 @@ import { getSnapshot, startPolling } from './otd-poller.js';
 import { loadRoutes } from './enrichment.js';
 import { snap } from './snap-proxy.js';
 
-const app = Fastify({ logger: true });
+const app = Fastify({
+  logger: {
+    level: 'info',
+    transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty' },
+  },
+});
 await app.register(cors, { origin: true });
 
 app.get('/health', async () => {
