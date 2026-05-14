@@ -53,8 +53,13 @@ export async function pollOnce(key: string): Promise<void> {
 
 export function startPolling(key: string, intervalMs: number): void {
   const tick = async () => {
-    try { await pollOnce(key); }
-    catch (err) { console.error('otd poll failed', err); }
+    const t0 = Date.now();
+    try {
+      await pollOnce(key);
+      console.log(`otd poll ok in ${Date.now() - t0}ms; ${latest.vehicles.length} vehicles`);
+    } catch (err) {
+      console.error('otd poll failed', err);
+    }
   };
   void tick();
   setInterval(tick, intervalMs);
