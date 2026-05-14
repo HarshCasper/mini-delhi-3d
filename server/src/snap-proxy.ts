@@ -13,8 +13,24 @@ function key(lat1: number, lon1: number, lat2: number, lon2: number): string {
   return `${r(lat1)},${r(lon1)}->${r(lat2)},${r(lon2)}`;
 }
 
+// simple LRU: when at cap, drop oldest entry (Map iteration order = insertion)
 const cache = new Map<string, SnapResult>();
 const MAX_CACHE = 5000;
+
+function lruSet(k: string, v: SnapResult): void {
+  if (cache.has(k)) cache.delete(k);
+  cache.set(k, v);
+  if (cache.size > MAX_CACHE) {
+    const oldest = cache.keys().next().value;
+    if (oldest) cache.delete(oldest);
+  }
+}
+
+function lruGet(k: string): SnapResult | undefined {
+  const v = cache.get(k);
+  if (v) { cache.delete(k); cache.set(k, v); }
+  return v;
+}
 
 export async function snap(
   token: string,
@@ -23,7 +39,7 @@ export async function snap(
 ): Promise<SnapResult | null> {
   if (haversineKm(lat1, lon1, lat2, lon2) < 0.08) return null;
   const k = key(lat1, lon1, lat2, lon2);
-  const hit = cache.get(k);
+  const hit = lruGet(k);
   if (hit) return hit;
   const url = `${MAPBOX_URL}/${lon1},${lat1};${lon2},${lat2}?geometries=geojson&overview=full&access_token=${token}`;
   const res = await fetch(url);
@@ -32,7 +48,6 @@ export async function snap(
   const geom = data.routes?.[0]?.geometry;
   if (!geom) return null;
   const out: SnapResult = { geometry: geom };
-  if (cache.size > MAX_CACHE) cache.clear();
-  cache.set(k, out);
+  lruSet(k, out);
   return out;
 }
