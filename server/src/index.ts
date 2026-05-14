@@ -3,6 +3,7 @@ import cors from '@fastify/cors';
 import 'dotenv/config';
 import { getSnapshot, startPolling } from './otd-poller.js';
 import { loadRoutes } from './enrichment.js';
+import { snap } from './snap-proxy.js';
 
 const app = Fastify({ logger: true });
 await app.register(cors, { origin: true });
@@ -13,6 +14,18 @@ app.get('/health', async () => {
 });
 
 app.get('/vehicles', async () => getSnapshot());
+
+app.get<{ Querystring: { from?: string; to?: string } }>('/snap', async (req, reply) => {
+  const token = process.env.MAPBOX_TOKEN;
+  if (!token) return reply.code(503).send({ error: 'no mapbox token' });
+  const { from, to } = req.query;
+  if (!from || !to) return reply.code(400).send({ error: 'from,to required' });
+  const [lat1, lon1] = from.split(',').map(Number);
+  const [lat2, lon2] = to.split(',').map(Number);
+  const result = await snap(token, lat1, lon1, lat2, lon2);
+  if (!result) return reply.code(204).send();
+  return result;
+});
 
 app.get('/stats', async () => {
   const snap = getSnapshot();
