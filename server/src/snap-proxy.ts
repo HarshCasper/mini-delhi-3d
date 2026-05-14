@@ -43,6 +43,11 @@ export async function snap(
   if (hit) return hit;
   const url = `${MAPBOX_URL}/${lon1},${lat1};${lon2},${lat2}?geometries=geojson&overview=full&access_token=${token}`;
   const res = await fetch(url);
+  if (res.status === 429) {
+    // backoff once then give up; the followed bus will straight-line
+    await new Promise(r => setTimeout(r, 500));
+    return null;
+  }
   if (!res.ok) return null;
   const data: any = await res.json();
   const geom = data.routes?.[0]?.geometry;
