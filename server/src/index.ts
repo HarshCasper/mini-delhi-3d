@@ -15,7 +15,13 @@ await app.register(cors, { origin: true });
 
 app.get('/health', async () => {
   const snap = getSnapshot();
-  return { ok: true, last_otd_ts: snap.feed_ts, vehicles_count: snap.vehicles.length };
+  const nowSec = Math.floor(Date.now() / 1000);
+  return {
+    ok: true,
+    last_otd_ts: snap.feed_ts,
+    feed_age_sec: snap.feed_ts ? nowSec - snap.feed_ts : null,
+    vehicles_count: snap.vehicles.length,
+  };
 });
 
 app.get('/vehicles', async () => getSnapshot());
