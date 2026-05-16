@@ -2,6 +2,16 @@ import mapboxgl from 'mapbox-gl';
 import { CFG } from './config';
 import { MAPBOX_TOKEN } from './env';
 
+const SKY_LAYER: mapboxgl.AnyLayer = {
+  id: 'sky',
+  type: 'sky',
+  paint: {
+    'sky-type': 'atmosphere',
+    'sky-atmosphere-color': '#0e1726',
+    'sky-atmosphere-sun-intensity': 5,
+  },
+};
+
 export function createMap(container: string): mapboxgl.Map {
   mapboxgl.accessToken = MAPBOX_TOKEN;
   const map = new mapboxgl.Map({
@@ -13,7 +23,10 @@ export function createMap(container: string): mapboxgl.Map {
     bearing: CFG.defaultBearing,
     antialias: true,
   });
-  map.on('load', () => addBuildings(map));
+  map.on('load', () => {
+    addBuildings(map);
+    map.addLayer(SKY_LAYER);
+  });
   return map;
 }
 
