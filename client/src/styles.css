@@ -12,3 +12,12 @@ html, body {
   width: 100vw;
   height: 100vh;
 }
+
+/* mapbox attribution */
+.mapboxgl-ctrl-attrib {
+  background: rgba(10, 14, 20, 0.7) !important;
+  color: #aaa !important;
+}
+.mapboxgl-ctrl-attrib a {
+  color: #ddd !important;
+}
