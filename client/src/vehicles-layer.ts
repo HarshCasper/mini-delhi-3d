@@ -10,8 +10,10 @@ interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehi
 
 function colorFor(v: Vehicle): [number, number, number, number] {
   const c = v.agency ? COLOR[v.agency] : COLOR.Unknown;
-  const alpha = v.stale ? 110 : 230;
-  return [...c, alpha];
+  // unknown routes recede a bit even when fresh
+  const fresh = v.agency ? 235 : 180;
+  const alpha = v.stale ? 100 : fresh;
+  return [c[0], c[1], c[2], alpha];
 }
 
 let overlay: MapboxOverlay | null = null;
