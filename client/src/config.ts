@@ -12,10 +12,11 @@ export const CFG = {
   staleAfterSec: 60,
   ghostAfterSec: 300,
   // bus mesh dimensions (meters)
-  busLengthM: 10,
-  busWidthM: 3,
-  busHeightM: 3,
-  busZOffsetM: 28,
+  // intentionally chunky so the box reads at city zoom; ~3x real bus length
+  busLengthM: 28,
+  busWidthM: 10,
+  busHeightM: 10,
+  busZOffsetM: 32,
 };
 
 export const COLOR = {
