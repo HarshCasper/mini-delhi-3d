@@ -36,10 +36,17 @@ export function installLayer(map: mapboxgl.Map): void {
           data,
           mesh: mesh as any,
           getPosition: d => [d.lon, d.lat, CFG.busZOffsetM],
+          // orientation is [pitchX, yawY, rollZ] in deck.gl mesh layer.
+          // bearing 0 = north; we negate yaw because deck.gl y-yaw is ccw from east.
           getOrientation: d => [0, -d.bearing, 90],
           getColor: d => colorFor(d.v),
           sizeScale: 1,
           pickable: true,
+          updateTriggers: {
+            getPosition: data,
+            getOrientation: data,
+            getColor: data,
+          },
         }),
       ],
     });
