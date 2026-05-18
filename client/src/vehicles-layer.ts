@@ -38,6 +38,7 @@ export function installLayer(map: mapboxgl.Map): void {
     const data: Datum[] = snapshotForRender(now);
     overlay!.setProps({
       layers: [
+        ...extraLayers,
         new SimpleMeshLayer<Datum>({
           id: 'buses',
           data,
