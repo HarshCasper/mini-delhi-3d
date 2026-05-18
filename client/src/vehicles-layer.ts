@@ -26,7 +26,14 @@ export function installLayer(map: mapboxgl.Map): void {
   });
   map.addControl(overlay as unknown as mapboxgl.IControl);
 
-  const render = () => {
+  let lastRender = 0;
+  const render = (ts: number) => {
+    // throttle to ~60fps (browsers usually cap this anyway)
+    if (ts - lastRender < 16) {
+      requestAnimationFrame(render);
+      return;
+    }
+    lastRender = ts;
     const now = performance.timeOrigin + performance.now();
     const data: Datum[] = snapshotForRender(now);
     overlay!.setProps({
@@ -53,4 +60,12 @@ export function installLayer(map: mapboxgl.Map): void {
     requestAnimationFrame(render);
   };
   requestAnimationFrame(render);
+}
+
+let extraLayers: any[] = [];
+export function setExtraLayers(layers: any[]): void {
+  extraLayers = layers;
+}
+export function getExtraLayers(): any[] {
+  return extraLayers;
 }
