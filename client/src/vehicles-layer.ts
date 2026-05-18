@@ -18,6 +18,10 @@ function colorFor(v: Vehicle): [number, number, number, number] {
 
 let overlay: MapboxOverlay | null = null;
 
+export function getOverlay(): MapboxOverlay | null {
+  return overlay;
+}
+
 export function installLayer(map: mapboxgl.Map): void {
   const mesh = busBox(CFG.busLengthM, CFG.busWidthM, CFG.busHeightM);
   overlay = new MapboxOverlay({
