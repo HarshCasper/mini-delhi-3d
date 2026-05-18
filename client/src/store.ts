@@ -16,11 +16,25 @@ interface VState {
 const state = new Map<string, VState>();
 let lastFeedTs = 0;
 
+// per-vehicle ring buffer of recent pings (for trail rendering when followed)
+const TRAIL_SIZE = 12; // ~6 minutes at 30s cadence
+interface TrailPing { lat: number; lon: number; ts: number; }
+const trails = new Map<string, TrailPing[]>();
+
+export function getTrail(id: string): TrailPing[] {
+  return trails.get(id) ?? [];
+}
+
 export function ingest(snap: Snapshot, segmentMs: number): void {
   const seen = new Set<string>();
   const now = performance.timeOrigin + performance.now();
   for (const v of snap.vehicles) {
     seen.add(v.id);
+    // grow per-vehicle trail
+    let tr = trails.get(v.id);
+    if (!tr) { tr = []; trails.set(v.id, tr); }
+    tr.push({ lat: v.lat, lon: v.lon, ts: v.last_ping_ts });
+    if (tr.length > TRAIL_SIZE) tr.shift();
     const prior = state.get(v.id);
     if (!prior) {
       state.set(v.id, {
@@ -46,7 +60,7 @@ export function ingest(snap: Snapshot, segmentMs: number): void {
   }
   // drop vehicles not in this snapshot (server already filters ghosts > 5min)
   for (const id of state.keys()) {
-    if (!seen.has(id)) state.delete(id);
+    if (!seen.has(id)) { state.delete(id); trails.delete(id); }
   }
   lastFeedTs = snap.feed_ts;
 }
