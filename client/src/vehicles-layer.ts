@@ -4,16 +4,19 @@ import type mapboxgl from 'mapbox-gl';
 import { CFG, COLOR } from './config';
 import { busBox } from './mesh';
 import { snapshotForRender } from './store';
+import { staleFactor } from './freshness';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
 
 function colorFor(v: Vehicle): [number, number, number, number] {
   const c = v.agency ? COLOR[v.agency] : COLOR.Unknown;
-  // unknown routes recede a bit even when fresh
-  const fresh = v.agency ? 235 : 180;
-  const alpha = v.stale ? 100 : fresh;
-  return [c[0], c[1], c[2], alpha];
+  const baseFresh = v.agency ? 235 : 180;
+  const sf = staleFactor(v.last_ping_ts); // 0 fresh .. 1 ghost
+  const alpha = Math.round(baseFresh * (1 - 0.7 * sf));
+  // desaturate ghosts toward gray
+  const mix = (channel: number) => Math.round(channel * (1 - 0.5 * sf) + 80 * 0.5 * sf);
+  return [mix(c[0]), mix(c[1]), mix(c[2]), alpha];
 }
 
 let overlay: MapboxOverlay | null = null;
