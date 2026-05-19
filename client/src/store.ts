@@ -86,6 +86,13 @@ export function snapshotForRender(now: number): Array<{
   return out;
 }
 
+// for the followed bus we may want a finer-grained query.
+export function getInterpolated(id: string, now: number): { lat: number; lon: number; bearing: number } | null {
+  const s = state.get(id);
+  if (!s) return null;
+  return interpAt(s, now);
+}
+
 export function getVehicle(id: string): Vehicle | undefined {
   return state.get(id)?.v;
 }
