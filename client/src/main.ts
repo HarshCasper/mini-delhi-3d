@@ -7,13 +7,16 @@ import './styles.css';
 
 const map = createMap('map');
 
+let consecutiveFailures = 0;
 async function pollOnce(): Promise<void> {
   try {
     const snap = await fetchVehicles();
     ingest(snap, CFG.segmentMs);
+    consecutiveFailures = 0;
     console.log(`ingested ${snap.vehicles.length} vehicles`);
   } catch (err) {
-    console.error('poll failed', err);
+    consecutiveFailures++;
+    console.error(`poll failed (${consecutiveFailures})`, err);
   }
 }
 
