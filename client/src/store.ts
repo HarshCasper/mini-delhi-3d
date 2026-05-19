@@ -66,11 +66,12 @@ export function ingest(snap: Snapshot, segmentMs: number): void {
 }
 
 function interpAt(s: VState, now: number): { lat: number; lon: number; bearing: number } {
-  const t = Math.max(0, Math.min(1, (now - s.tStart) / (s.tEnd - s.tStart)));
+  const dur = Math.max(1, s.tEnd - s.tStart);
+  const t = Math.max(0, Math.min(1, (now - s.tStart) / dur));
   return {
     lat: s.fromLat + (s.v.lat - s.fromLat) * t,
     lon: s.fromLon + (s.v.lon - s.fromLon) * t,
-    bearing: s.v.bearing_deg, // hold the latest reported; ping-derived already smoothed
+    bearing: s.v.bearing_deg,
   };
 }
 
