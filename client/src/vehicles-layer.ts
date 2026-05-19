@@ -58,9 +58,9 @@ export function installLayer(map: mapboxgl.Map): void {
           sizeScale: 1,
           pickable: true,
           updateTriggers: {
-            getPosition: data,
-            getOrientation: data,
-            getColor: data,
+            getPosition: now,
+            getOrientation: now,
+            getColor: now,
           },
         }),
       ],
