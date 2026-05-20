@@ -25,6 +25,13 @@ just dumping things i need to remember while building.
 - only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
 - v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
 
+## freshness rules
+
+- fresh: age <= 60s
+- stale: 60s < age <= 300s — fade alpha + desaturate toward gray, shrink
+- ghost: age > 300s — server purges
+- both client and server agree on these thresholds via CFG
+
 ## rendering
 
 - deck.gl SimpleMeshLayer with one luma CubeGeometry, 28x10x10m
