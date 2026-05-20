@@ -1,5 +1,6 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import type { Vehicle, Snapshot } from './types.js';
+export type { Vehicle };
 import { withinDelhi, isPlausibleStep } from './data-quality.js';
 import { pushPing, getBearing, getLastPing } from './bearing.js';
 import { getRouteMeta } from './enrichment.js';
