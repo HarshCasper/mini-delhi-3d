@@ -58,7 +58,8 @@ export function ingest(snap: Snapshot, segmentMs: number): void {
       });
     }
   }
-  // drop vehicles not in this snapshot (server already filters ghosts > 5min)
+  // drop vehicles not in this snapshot AND aged out client-side (server already
+  // ghosts up to 5min). Client side we trust the server's set.
   for (const id of state.keys()) {
     if (!seen.has(id)) { state.delete(id); trails.delete(id); }
   }
