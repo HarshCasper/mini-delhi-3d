@@ -55,6 +55,11 @@ export function installLayer(map: mapboxgl.Map): void {
           // bearing 0 = north; we negate yaw because deck.gl y-yaw is ccw from east.
           getOrientation: d => [0, -d.bearing, 90],
           getColor: d => colorFor(d.v),
+          getScale: d => {
+            const sf = staleFactor(d.v.last_ping_ts);
+            const s = 1 - sf * (1 - CFG.ghostScale);
+            return [s, s, s];
+          },
           sizeScale: 1,
           pickable: true,
           updateTriggers: {
