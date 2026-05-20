@@ -8,6 +8,10 @@ const OTD_URL = 'https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb';
 
 let latest: Snapshot = { feed_ts: 0, vehicles: [] };
 
+// keep vehicles seen recently as ghosts (5min retention)
+const GHOST_RETENTION_SEC = 300;
+const ghosts = new Map<string, Vehicle>();
+
 export function getSnapshot(): Snapshot {
   return latest;
 }
@@ -47,7 +51,19 @@ export async function pollOnce(key: string): Promise<void> {
   }
   const filtered = vehicles.filter(withinDelhi);
   const nowSec = Math.floor(Date.now() / 1000);
-  for (const v of filtered) v.stale = nowSec - v.last_ping_ts > 60;
+  for (const v of filtered) {
+    v.stale = nowSec - v.last_ping_ts > 60;
+    ghosts.set(v.id, v);
+  }
+  // merge in still-recent ghosts not in this snapshot
+  const seen = new Set(filtered.map(v => v.id));
+  for (const [id, g] of ghosts) {
+    const age = nowSec - g.last_ping_ts;
+    if (age > GHOST_RETENTION_SEC) { ghosts.delete(id); continue; }
+    if (!seen.has(id)) {
+      filtered.push({ ...g, stale: true });
+    }
+  }
   latest = { feed_ts, vehicles: filtered };
 }
 
