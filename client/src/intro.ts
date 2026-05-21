@@ -12,8 +12,8 @@ export function isIntroPlaying(): boolean {
 
 export function playIntro(map: mapboxgl.Map): Promise<void> {
   if (played) return Promise.resolve();
-  // start position: zoomed-out and tilted
-  map.jumpTo({ center: CFG.defaultCenter, zoom: 3, pitch: 0, bearing: 0 });
+  // start position: zoomed-out over india, no tilt yet
+  map.jumpTo({ center: [78.96, 22.59], zoom: 3.2, pitch: 0, bearing: 0 });
   return new Promise(resolve => {
     setTimeout(() => {
       map.flyTo({
