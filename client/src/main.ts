@@ -1,10 +1,13 @@
 import { createMap } from './map';
 import { fetchVehicles } from './api';
-import { ingest } from './store';
+import { ingest, getAll } from './store';
 import { installLayer } from './vehicles-layer';
 import { playIntro } from './intro';
+import { createStatusBar, setStatus } from './overlay-ui';
 import { CFG } from './config';
 import './styles.css';
+
+const statusBar = createStatusBar();
 
 const map = createMap('map');
 
@@ -14,9 +17,11 @@ async function pollOnce(): Promise<void> {
     const snap = await fetchVehicles();
     ingest(snap, CFG.segmentMs);
     consecutiveFailures = 0;
-    console.log(`ingested ${snap.vehicles.length} vehicles`);
+    setStatus(statusBar, `${getAll().length} buses live`, true);
+    setTimeout(() => setStatus(statusBar, '', false), 1800);
   } catch (err) {
     consecutiveFailures++;
+    setStatus(statusBar, 'feed unavailable', true);
     console.error(`poll failed (${consecutiveFailures})`, err);
   }
 }
