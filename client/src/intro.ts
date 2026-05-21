@@ -2,7 +2,9 @@
 import type mapboxgl from 'mapbox-gl';
 import { CFG } from './config';
 
-let played = false;
+// skip intro if user has visited recently
+const SKIP_KEY = 'mini-delhi-3d:intro-played';
+let played = sessionStorage.getItem(SKIP_KEY) === '1';
 
 export function isIntroPlaying(): boolean {
   return !played;
@@ -22,7 +24,11 @@ export function playIntro(map: mapboxgl.Map): Promise<void> {
         duration: 4500,
         essential: true,
       });
-      map.once('moveend', () => { played = true; resolve(); });
+      map.once('moveend', () => {
+        played = true;
+        try { sessionStorage.setItem(SKIP_KEY, '1'); } catch {}
+        resolve();
+      });
     }, 250);
   });
 }
