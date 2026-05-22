@@ -19,6 +19,7 @@ export function follow(id: string): void {
   followedId = id;
   const here = getInterpolated(id, performance.timeOrigin + performance.now());
   if (here) {
+    smoothBearing = here.bearing;
     map.easeTo({
       center: [here.lon, here.lat],
       zoom: 16,
@@ -27,6 +28,7 @@ export function follow(id: string): void {
       duration: 1200,
     });
   }
+  document.body.classList.add('following');
   cancelAnimationFrame(raf);
   raf = requestAnimationFrame(loop);
 }
@@ -34,6 +36,7 @@ export function follow(id: string): void {
 export function unfollow(): void {
   followedId = null;
   cancelAnimationFrame(raf);
+  document.body.classList.remove('following');
   if (map) {
     map.easeTo({
       pitch: CFG.defaultPitch,
