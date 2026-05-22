@@ -44,11 +44,17 @@ export function unfollow(): void {
   }
 }
 
+// smooth the bearing on the camera to avoid jitter when ping-derived bearing flips.
+let smoothBearing = 0;
+
 function loop(): void {
   if (!followedId || !map) return;
   const here = getInterpolated(followedId, performance.timeOrigin + performance.now());
   if (here) {
-    map.jumpTo({ center: [here.lon, here.lat], bearing: here.bearing });
+    // shortest-arc lerp toward the new bearing
+    const diff = ((here.bearing - smoothBearing + 540) % 360) - 180;
+    smoothBearing = (smoothBearing + diff * 0.08 + 360) % 360;
+    map.jumpTo({ center: [here.lon, here.lat], bearing: smoothBearing });
   }
   raf = requestAnimationFrame(loop);
 }
