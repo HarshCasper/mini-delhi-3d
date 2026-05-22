@@ -25,6 +25,13 @@ just dumping things i need to remember while building.
 - only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
 - v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
 
+## follow mode
+
+- click any bus -> camera locks
+- ESC or click outside -> camera releases, returns to default
+- camera bearing is smoothed (shortest-arc lerp) to kill jitter from ping-derived bearing
+- followed-bus position can use snap geometry; everyone else stays linear
+
 ## freshness rules
 
 - fresh: age <= 60s
