@@ -1,9 +1,11 @@
 import { createMap } from './map';
 import { fetchVehicles } from './api';
 import { ingest, getAll } from './store';
-import { installLayer } from './vehicles-layer';
+import { installLayer, getOverlay } from './vehicles-layer';
 import { playIntro } from './intro';
 import { createStatusBar, setStatus } from './overlay-ui';
+import { attachPicking, setPickHandler } from './picking';
+import * as follow from './follow';
 import { CFG } from './config';
 import './styles.css';
 
@@ -28,8 +30,16 @@ async function pollOnce(): Promise<void> {
 
 map.on('load', () => {
   installLayer(map);
+  follow.init(map);
+  const overlay = getOverlay();
+  if (overlay) attachPicking(map, overlay);
+  setPickHandler(id => follow.follow(id));
   // poll once immediately so vehicles are queued when the camera arrives
   void pollOnce();
   void playIntro(map);
   setInterval(pollOnce, CFG.pollIntervalMs);
+});
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape') follow.unfollow();
 });
