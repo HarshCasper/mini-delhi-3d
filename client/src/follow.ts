@@ -1,6 +1,7 @@
 import type mapboxgl from 'mapbox-gl';
 import { getInterpolated } from './store';
 import { CFG } from './config';
+import * as drawer from './drawer';
 
 let followedId: string | null = null;
 let map: mapboxgl.Map | null = null;
@@ -37,6 +38,7 @@ export function unfollow(): void {
   followedId = null;
   cancelAnimationFrame(raf);
   document.body.classList.remove('following');
+  drawer.hide();
   if (map) {
     map.easeTo({
       pitch: CFG.defaultPitch,
