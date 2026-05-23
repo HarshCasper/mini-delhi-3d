@@ -7,6 +7,7 @@ import { createStatusBar, setStatus } from './overlay-ui';
 import { attachPicking, setPickHandler } from './picking';
 import * as follow from './follow';
 import * as drawer from './drawer';
+import { start as startTrail } from './trail';
 import { CFG } from './config';
 import './styles.css';
 
@@ -33,6 +34,7 @@ map.on('load', () => {
   installLayer(map);
   follow.init(map);
   drawer.init();
+  startTrail();
   const overlay = getOverlay();
   if (overlay) attachPicking(map, overlay);
   setPickHandler(id => { follow.follow(id); drawer.show(id); });
