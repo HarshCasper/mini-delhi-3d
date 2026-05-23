@@ -14,7 +14,9 @@ export function start(): void {
     } else {
       const trail = getTrail(id);
       if (trail.length >= 2) {
-        const path = trail.map(p => [p.lon, p.lat]);
+        // truncate to last 6 pings (~3 min at 30s cadence) for the visual trail
+        const recent = trail.slice(-6);
+        const path = recent.map(p => [p.lon, p.lat]);
         setExtraLayers([
           new PathLayer({
             id: 'trail',
