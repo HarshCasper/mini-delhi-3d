@@ -25,6 +25,13 @@ just dumping things i need to remember while building.
 - only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
 - v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
 
+## snap upgrade
+
+- only the *currently followed* bus gets road-snapped via /snap → mapbox directions
+- result is the trail polyline rendered in cyan
+- everyone else stays linear-interp; cost stays near zero
+- proxy LRU-caches snaps by rounded coords
+
 ## follow mode
 
 - click any bus -> camera locks
