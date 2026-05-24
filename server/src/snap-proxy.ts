@@ -42,9 +42,13 @@ export async function snap(
   const hit = lruGet(k);
   if (hit) return hit;
   const url = `${MAPBOX_URL}/${lon1},${lat1};${lon2},${lat2}?geometries=geojson&overview=full&access_token=${token}`;
-  const res = await fetch(url);
+  let res: Response;
+  try {
+    res = await fetch(url);
+  } catch {
+    return null;
+  }
   if (res.status === 429) {
-    // backoff once then give up; the followed bus will straight-line
     await new Promise(r => setTimeout(r, 500));
     return null;
   }
