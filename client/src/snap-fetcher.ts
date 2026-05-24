@@ -9,6 +9,12 @@ let lastSnap: { path: [number, number][]; for: string } | null = null;
 let lastFetched: { for: string; ts: number } | null = null;
 let inFlight = false;
 
+// when the followed bus changes, drop the prior snap so the trail doesn't flash old geometry
+function resetIfFollowChanged(id: string | null): void {
+  if (id && lastSnap?.for !== id) lastSnap = null;
+  if (id && lastFetched?.for !== id) lastFetched = null;
+}
+
 export function getSnappedPath(): [number, number][] | null {
   const id = getFollowedId();
   if (!id || !lastSnap || lastSnap.for !== id) return null;
@@ -18,6 +24,7 @@ export function getSnappedPath(): [number, number][] | null {
 export async function tick(): Promise<void> {
   const id = getFollowedId();
   if (!id) { lastSnap = null; lastFetched = null; return; }
+  resetIfFollowChanged(id);
   const trail = getTrail(id);
   if (trail.length < 2) return;
   const last = trail[trail.length - 1];
