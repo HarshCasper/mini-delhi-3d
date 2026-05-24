@@ -23,6 +23,9 @@ export async function tick(): Promise<void> {
   const last = trail[trail.length - 1];
   if (lastFetched?.for === id && lastFetched.ts === last.ts) return;
   if (inFlight) return;
+  // debounce — don't snap if the last ping is < 1s old, we'll likely get a fresher one
+  const now = Math.floor(Date.now() / 1000);
+  if (now - last.ts < 1) return;
   const prev = trail[trail.length - 2];
   inFlight = true;
   try {
