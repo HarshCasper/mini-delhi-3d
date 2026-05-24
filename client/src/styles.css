@@ -82,4 +82,5 @@ body.following #map {
 }
 .drawer-row span { color: #8a93a3; }
 .drawer-row b { color: #fff; font-weight: 500; }
+.drawer-row b.stale { color: #f7a800; }
 .drawer-empty { color: #888; font-style: italic; }
