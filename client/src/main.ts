@@ -8,6 +8,7 @@ import { attachPicking, setPickHandler } from './picking';
 import * as follow from './follow';
 import * as drawer from './drawer';
 import { start as startTrail } from './trail';
+import * as filterBar from './filter-bar';
 import { CFG } from './config';
 import './styles.css';
 
@@ -38,6 +39,18 @@ map.on('load', () => {
   const overlay = getOverlay();
   if (overlay) attachPicking(map, overlay);
   setPickHandler(id => { follow.follow(id); drawer.show(id); });
+  filterBar.init();
+  filterBar.onRandomClick(() => {
+    const all = getAll().filter(v => v.speed_kmh > 5);
+    if (!all.length) return;
+    // weight by speed so faster buses are more likely picked
+    const total = all.reduce((s, v) => s + v.speed_kmh, 0);
+    let r = Math.random() * total;
+    for (const v of all) {
+      r -= v.speed_kmh;
+      if (r <= 0) { follow.follow(v.id); drawer.show(v.id); return; }
+    }
+  });
   // poll once immediately so vehicles are queued when the camera arrives
   void pollOnce();
   void playIntro(map);
