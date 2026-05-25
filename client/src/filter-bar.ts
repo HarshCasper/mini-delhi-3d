@@ -41,7 +41,10 @@ export function init(): void {
 export function passes(v: Vehicle): boolean {
   const key: AgencyKey = v.agency ?? 'Unknown';
   if (!enabledAgencies[key]) return false;
-  if (routeQuery && !v.route_id.includes(routeQuery)) return false;
+  if (routeQuery) {
+    const hay = (v.route_id + ' ' + (v.route_name ?? '')).toLowerCase();
+    if (!hay.includes(routeQuery.toLowerCase())) return false;
+  }
   return true;
 }
 
