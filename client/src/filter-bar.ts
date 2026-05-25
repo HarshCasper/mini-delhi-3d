@@ -31,7 +31,11 @@ export function init(): void {
   });
 
   const search = bar.querySelector('#route-search') as HTMLInputElement;
-  search.addEventListener('input', () => { routeQuery = search.value.trim(); });
+  let debounce = 0;
+  search.addEventListener('input', () => {
+    clearTimeout(debounce);
+    debounce = window.setTimeout(() => { routeQuery = search.value.trim(); }, 120);
+  });
 }
 
 export function passes(v: Vehicle): boolean {
