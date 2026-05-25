@@ -6,6 +6,7 @@ import { busBox } from './mesh';
 import { snapshotForRender } from './store';
 import { staleFactor } from './freshness';
 import { isIntroPlaying } from './intro';
+import { passes as passesFilter } from './filter-bar';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
@@ -54,7 +55,8 @@ export function installLayer(map: mapboxgl.Map): void {
     }
     lastRender = ts;
     const now = performance.timeOrigin + performance.now();
-    const data: Datum[] = snapshotForRender(now);
+    const all: Datum[] = snapshotForRender(now);
+    const data = all.filter(d => passesFilter(d.v));
     overlay!.setProps({
       layers: [
         ...extraLayers,
