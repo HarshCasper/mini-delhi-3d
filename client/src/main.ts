@@ -41,9 +41,17 @@ map.on('load', () => {
   setPickHandler(id => { follow.follow(id); drawer.show(id); });
   filterBar.init();
   filterBar.onRandomClick(() => {
-    const all = getAll().filter(v => v.speed_kmh > 5);
-    if (!all.length) return;
-    // weight by speed so faster buses are more likely picked
+    // pool of moving buses, weighted by speed for drama
+    const all = getAll().filter(v => v.speed_kmh > 5 && !v.stale);
+    if (!all.length) {
+      // fallback: any vehicle at all
+      const any = getAll();
+      if (any.length) {
+        const pick = any[Math.floor(Math.random() * any.length)];
+        follow.follow(pick.id); drawer.show(pick.id);
+      }
+      return;
+    }
     const total = all.reduce((s, v) => s + v.speed_kmh, 0);
     let r = Math.random() * total;
     for (const v of all) {
