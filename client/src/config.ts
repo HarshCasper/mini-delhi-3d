@@ -22,7 +22,7 @@ export const CFG = {
 };
 
 export const COLOR = {
-  DTC: [230, 57, 70] as [number, number, number],
-  DIMTS: [247, 127, 0] as [number, number, number],
-  Unknown: [108, 122, 137] as [number, number, number],
+  DTC: [240, 80, 90] as [number, number, number],
+  DIMTS: [255, 150, 30] as [number, number, number],
+  Unknown: [120, 135, 150] as [number, number, number],
 };
