@@ -38,8 +38,11 @@ map.on('load', () => {
   follow.init(map);
   drawer.init();
   startTrail();
-  const overlay = getOverlay();
-  if (overlay) attachPicking(map, overlay);
+  // small delay so the deck overlay is fully wired before we attach picking
+  setTimeout(() => {
+    const overlay = getOverlay();
+    if (overlay) attachPicking(map, overlay);
+  }, 50);
   setPickHandler(id => { follow.follow(id); drawer.show(id); });
   filterBar.init();
   filterBar.onRandomClick(() => {
