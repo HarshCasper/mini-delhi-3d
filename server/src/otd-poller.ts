@@ -20,7 +20,9 @@ export function getSnapshot(): Snapshot {
 export async function pollOnce(key: string): Promise<void> {
   const res = await fetch(`${OTD_URL}?key=${encodeURIComponent(key)}`);
   if (!res.ok) throw new Error(`otd ${res.status}`);
-  const buf = new Uint8Array(await res.arrayBuffer());
+  const ab = await res.arrayBuffer();
+  if (ab.byteLength === 0) throw new Error('otd empty response');
+  const buf = new Uint8Array(ab);
   const feed = GtfsRealtimeBindings.transit_realtime.FeedMessage.decode(buf);
   const feed_ts = Number(feed.header?.timestamp ?? 0);
   const vehicles: Vehicle[] = [];
