@@ -137,3 +137,13 @@ body.following #map {
 }
 #route-search::placeholder { color: #6a7282; }
 #random-bus { white-space: nowrap; }
+
+@media (max-width: 720px) {
+  #filter-bar {
+    flex-wrap: wrap;
+    max-width: calc(100vw - 28px);
+    border-radius: 14px;
+  }
+  #drawer { width: calc(100vw - 28px); }
+  .brand { display: none; }
+}
