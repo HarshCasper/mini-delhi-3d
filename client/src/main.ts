@@ -22,7 +22,7 @@ async function pollOnce(): Promise<void> {
     const snap = await fetchVehicles();
     ingest(snap, CFG.segmentMs);
     consecutiveFailures = 0;
-    setStatus(statusBar, `${getAll().length} buses live`, true);
+    setStatus(statusBar, `${snap.vehicles.length} buses live`, true);
     setTimeout(() => setStatus(statusBar, '', false), 1800);
   } catch (err) {
     consecutiveFailures++;
