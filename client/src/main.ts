@@ -26,8 +26,10 @@ async function pollOnce(): Promise<void> {
     setTimeout(() => setStatus(statusBar, '', false), 1800);
   } catch (err) {
     consecutiveFailures++;
-    setStatus(statusBar, 'feed unavailable', true);
-    console.error(`poll failed (${consecutiveFailures})`, err);
+    if (consecutiveFailures > 2) {
+      setStatus(statusBar, 'feed unavailable — retrying', true);
+    }
+    if (consecutiveFailures === 1) console.warn('poll failed', err);
   }
 }
 
