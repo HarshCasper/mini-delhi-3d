@@ -48,8 +48,8 @@ export function installLayer(map: mapboxgl.Map): void {
 
   let lastRender = 0;
   const render = (ts: number) => {
-    // throttle to ~60fps (browsers usually cap this anyway)
-    if (ts - lastRender < 16) {
+    // throttle to ~60fps cap
+    if (ts - lastRender < 14) {
       requestAnimationFrame(render);
       return;
     }
