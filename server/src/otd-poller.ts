@@ -1,11 +1,12 @@
 import GtfsRealtimeBindings from 'gtfs-realtime-bindings';
 import type { Vehicle, Snapshot } from './types.js';
 export type { Vehicle };
-import { withinDelhi, isPlausibleStep } from './data-quality.js';
+import { withinDelhi, isPlausibleStep, haversineKm } from './data-quality.js';
 import { pushPing, getBearing, getLastPing } from './bearing.js';
 import { getRouteMeta } from './enrichment.js';
 
 const OTD_URL = 'https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb';
+const MAX_DERIVED_SPEED_KMPH = 65;
 
 let latest: Snapshot = { feed_ts: 0, vehicles: [] };
 
@@ -15,6 +16,17 @@ const ghosts = new Map<string, Vehicle>();
 
 export function getSnapshot(): Snapshot {
   return latest;
+}
+
+function normalizedSpeedKmh(feedSpeedMps: number | null | undefined, prev: ReturnType<typeof getLastPing>, lat: number, lon: number, ts: number): number {
+  const feedSpeedKmh = Number(feedSpeedMps ?? 0) * 3.6;
+  if (feedSpeedKmh > 0.5) return Math.min(feedSpeedKmh, MAX_DERIVED_SPEED_KMPH);
+  if (!prev || ts <= prev.ts) return 0;
+  const dtSec = ts - prev.ts;
+  const km = haversineKm(prev.lat, prev.lon, lat, lon);
+  const derived = (km / dtSec) * 3600;
+  if (derived < 0.8) return 0;
+  return Math.min(derived, MAX_DERIVED_SPEED_KMPH);
 }
 
 export async function pollOnce(key: string): Promise<void> {
@@ -36,6 +48,7 @@ export async function pollOnce(key: string): Promise<void> {
     const ts = Number(v.timestamp ?? feed_ts);
     const prev = getLastPing(id);
     if (prev && !isPlausibleStep(prev.lat, prev.lon, prev.ts, lat, lon, ts)) continue;
+    const speed_kmh = normalizedSpeedKmh(v.position.speed as number | undefined, prev, lat, lon, ts);
     pushPing(id, lat, lon, ts);
     const route_id = v.trip?.routeId ?? '';
     const meta = route_id ? getRouteMeta(route_id) : undefined;
@@ -46,7 +59,7 @@ export async function pollOnce(key: string): Promise<void> {
       agency: meta?.agency,
       lat,
       lon,
-      speed_kmh: ((v.position.speed ?? 0) as number) * 3.6,
+      speed_kmh,
       bearing_deg: getBearing(id),
       last_ping_ts: ts,
       stale: false,
