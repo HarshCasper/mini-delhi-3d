@@ -59,6 +59,16 @@ function paintBadge(): void {
   if (!enabled || !payload) { badge.classList.remove('show'); return; }
   badge.classList.add('show');
   badge.style.borderColor = payload.city_avg_color;
+  if (payload.loading) {
+    badge.innerHTML = `
+      <div class="aqi-num">--</div>
+      <div class="aqi-meta">
+        <span class="aqi-cat" style="color:${payload.city_avg_color}">loading</span>
+        <span class="aqi-label">Delhi avg AQI (PM2.5)</span>
+      </div>
+    `;
+    return;
+  }
   badge.innerHTML = `
     <div class="aqi-num">${payload.city_avg_aqi}</div>
     <div class="aqi-meta">

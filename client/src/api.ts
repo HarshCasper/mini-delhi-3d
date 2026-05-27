@@ -59,6 +59,7 @@ export interface AqiPayload {
   city_avg_category: string;
   city_avg_color: string;
   last_updated: number;
+  loading?: boolean;
 }
 
 export async function fetchAqi(): Promise<AqiPayload> {

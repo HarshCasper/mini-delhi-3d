@@ -42,6 +42,14 @@ export interface AqiReading {
 
 let latest: AqiReading[] = [];
 let lastUpdated = 0;
+let firstPoll: Promise<void> | null = null;
+
+function runFirstPoll(): Promise<void> {
+  firstPoll = pollAqi().finally(() => {
+    if (!isAqiReady()) firstPoll = null;
+  });
+  return firstPoll;
+}
 
 // CPCB AQI sub-index from PM2.5 (μg/m³, 24h average — we treat current as proxy)
 function pm25ToAqi(pm: number): { aqi: number; category: string; color: string } {
@@ -95,9 +103,38 @@ export async function pollAqi(): Promise<void> {
   console.log(`aqi poll ok in ${Date.now() - t0}ms: ${fresh.length}/${STATIONS.length} stations`);
 }
 
-export function getAqi(): { stations: AqiReading[]; city_avg_aqi: number; city_avg_category: string; city_avg_color: string; last_updated: number } {
+export interface AqiPayload {
+  stations: AqiReading[];
+  city_avg_aqi: number;
+  city_avg_category: string;
+  city_avg_color: string;
+  last_updated: number;
+  loading: boolean;
+}
+
+export function isAqiReady(): boolean {
+  return latest.length > 0;
+}
+
+export function waitForFirstAqi(timeoutMs = 3500): Promise<void> {
+  if (isAqiReady()) return Promise.resolve();
+  const pending = firstPoll ?? runFirstPoll();
+  return Promise.race([
+    pending,
+    new Promise<void>(resolve => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
+export function getAqi(): AqiPayload {
   if (latest.length === 0) {
-    return { stations: [], city_avg_aqi: 0, city_avg_category: 'unknown', city_avg_color: '#444', last_updated: 0 };
+    return {
+      stations: [],
+      city_avg_aqi: 0,
+      city_avg_category: 'loading',
+      city_avg_color: '#6e7f94',
+      last_updated: 0,
+      loading: true,
+    };
   }
   const avg = latest.reduce((s, r) => s + r.aqi, 0) / latest.length;
   const { category, color } = pm25ToAqi(latest.reduce((s, r) => s + r.pm25, 0) / latest.length);
@@ -107,10 +144,11 @@ export function getAqi(): { stations: AqiReading[]; city_avg_aqi: number; city_a
     city_avg_category: category,
     city_avg_color: color,
     last_updated: lastUpdated,
+    loading: false,
   };
 }
 
 export function startAqiPolling(): void {
-  void pollAqi();
+  runFirstPoll();
   setInterval(pollAqi, 15 * 60 * 1000);
 }

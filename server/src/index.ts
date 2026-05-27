@@ -5,7 +5,7 @@ import { getSnapshot, startPolling } from './otd-poller.js';
 import { loadRoutes } from './enrichment.js';
 import { snap } from './snap-proxy.js';
 import { loadGtfs, getAllRoutePolylines, getAllStops, getRoutesForStop, getStop } from './gtfs.js';
-import { startAqiPolling, getAqi } from './aqi-poller.js';
+import { startAqiPolling, getAqi, waitForFirstAqi, isAqiReady } from './aqi-poller.js';
 
 const app = Fastify({
   logger: {
@@ -66,7 +66,10 @@ app.get<{ Params: { stop_id: string } }>('/stops/:stop_id', async (req, reply) =
   };
 });
 
-app.get('/aqi', async () => getAqi());
+app.get('/aqi', async () => {
+  if (!isAqiReady()) await waitForFirstAqi();
+  return getAqi();
+});
 
 app.get('/stats', async () => {
   const snap = getSnapshot();
