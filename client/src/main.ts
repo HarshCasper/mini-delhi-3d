@@ -33,6 +33,10 @@ async function pollOnce(): Promise<void> {
   }
 }
 
+map.on('error', e => {
+  console.warn('map error', e?.error?.message ?? e);
+});
+
 map.on('load', () => {
   installLayer(map);
   follow.init(map);
