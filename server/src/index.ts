@@ -4,6 +4,7 @@ import 'dotenv/config';
 import { getSnapshot, startPolling } from './otd-poller.js';
 import { loadRoutes } from './enrichment.js';
 import { snap } from './snap-proxy.js';
+import { loadGtfs, getAllRoutePolylines, getAllStops, getRoutesForStop, getStop } from './gtfs.js';
 
 const app = Fastify({
   logger: {
@@ -55,6 +56,7 @@ app.get('/stats', async () => {
 });
 
 loadRoutes();
+await loadGtfs();
 const key = process.env.OTD_KEY;
 if (!key) throw new Error('OTD_KEY missing');
 startPolling(key, 30_000);
