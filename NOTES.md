@@ -227,7 +227,8 @@ Until then, product copy should say:
 - `client/src/routes-layer.ts` uses two deck.gl PathLayers.
 - Base ambient: width 1.4px, alpha 55, agency-tinted with route_id hash hue micro-variation (±15°).
 - Pulse: width 2.4px, alpha 180, head 12% of polyline length, period 8s, phase-shifted per route_id so the city twinkles instead of pulsing in unison.
-- Pulse slice computed each frame via cumulative-length interp; updateTrigger keyed on `floor(now/80)` for ~12fps pulse refresh (smooth enough, cheap).
+- Pulse slice data is cached by `floor(now/80)` so the expensive slice arrays are rebuilt only at the ~12fps pulse cadence, not on every render frame.
+- Each route precomputes color, phase, cumulative segment lengths, and total line length once after `/routes` loads.
 
 ## rendering
 
@@ -237,6 +238,8 @@ Until then, product copy should say:
 - One overlay instance; layers update in a `requestAnimationFrame` loop.
 - `store.ts` interpolates vehicles between snapshots.
 - Search now fades non-matches instead of removing them entirely, preserving network context.
+- Bus mesh orientation is `[0, -bearing, 0]`. A previous `[0, -bearing, 90]` roll made boxes stand on their side at street zoom, showing as fins/spikes instead of buses.
+- Bus dimensions are intentionally close to real city-bus proportions; make visibility changes with halos/streaks before enlarging the mesh.
 
 ## snap upgrade
 
@@ -252,6 +255,15 @@ Until then, product copy should say:
 - Follow mode closes transient control panels so the drawer is the focus.
 - Camera locks near the bus, keeps pitch, and follows bearing.
 - Drawer shows compact route, agency, status, speed, heading, trail, and last ping.
+- ESC blurs focused text inputs before closing follow/drawer state. Without this, route-search focus could swallow the intended release interaction. Empty-map clicks and ESC only call `follow.unfollow()` when a bus is actually followed, so stop drawers do not reset the camera.
+
+## v2 audit fixes
+
+- Stop drawer/control rail overlap: root cause was rail spacing tied only to `body.following`; stop drawers open without follow mode. Drawer open/close now toggles `body.drawer-open`, and the rail/panels reserve drawer space for both bus and stop drawers.
+- Stop drawer route list: crowded stops now sort routes with live buses first, expose search-within-stop, and place route status on its own row. The old two-column row clipped `no live bus` text and hid useful routes behind truncation.
+- Stop hover tooltip: picking stops previously called the bus tooltip with `info.object.v`, which does not exist for stops. Stops now render a stop-specific tooltip.
+- AQI cold start: `/aqi` now waits briefly for the first poll and returns `loading: true` if upstream data is still unavailable. Client badge renders an explicit loading state instead of treating `stations: []` as a real AQI payload.
+- GTFS memory: `stop_times.txt` is grouped by `trip_id`, so the loader streams one trip at a time and keeps only the longest trip per route. Avoid reintroducing a `Map<trip_id, stop_sequence[]>` for all 4.5M stop-time rows unless the file ordering changes.
 
 ## ui direction
 
