@@ -68,9 +68,9 @@ export function buildRouteLayers(now: number): any[] {
     getPath: (d: any) => d.coordinates,
     getColor: (d: any) => {
       const c = routeColor(d);
-      return [c[0], c[1], c[2], 90];
+      return [c[0], c[1], c[2], 55];
     },
-    getWidth: 2,
+    getWidth: 1.4,
     widthUnits: 'pixels',
     capRounded: true,
     jointRounded: true,
@@ -99,9 +99,9 @@ export function buildRouteLayers(now: number): any[] {
     getPath: (d: any) => slicePolyline(d.r.coordinates, d.start, d.end),
     getColor: (d: any) => {
       const c = routeColor(d.r);
-      return [Math.min(255, c[0] + 40), Math.min(255, c[1] + 40), Math.min(255, c[2] + 40), 220];
+      return [Math.min(255, c[0] + 50), Math.min(255, c[1] + 50), Math.min(255, c[2] + 50), 180];
     },
-    getWidth: 3.5,
+    getWidth: 2.4,
     widthUnits: 'pixels',
     capRounded: true,
     jointRounded: true,
