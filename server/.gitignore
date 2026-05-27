@@ -1,3 +1,5 @@
 dist/
 node_modules/
 *.log
+data/stop_times.txt
+data/*.zip
