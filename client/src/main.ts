@@ -59,7 +59,12 @@ map.on('load', () => {
     if (overlay) attachPicking(map, overlay);
   }, 50);
   setPickHandler(id => { filterBar.closePanels(); follow.follow(id); drawer.show(id); });
-  setStopPickHandler(stopId => { filterBar.closePanels(); follow.unfollow(); void drawer.showStop(stopId); });
+  setStopPickHandler(stopId => {
+    filterBar.closePanels();
+    // only release the camera if we were already following a bus
+    if (follow.getFollowedId()) follow.unfollow();
+    void drawer.showStop(stopId);
+  });
   setEmptyPickHandler(() => { follow.unfollow(); drawer.hide(); });
   filterBar.init();
   installControls(map);
