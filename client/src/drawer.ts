@@ -1,6 +1,25 @@
-import { getVehicle } from './store';
+import { getVehicle, getTrail } from './store';
 import { ageSec, formatAge } from './freshness';
 import { unfollow } from './follow';
+
+// derive a friendly status sentence from speed + freshness
+function statusLine(speedKmh: number, ageS: number): string {
+  if (ageS > 60) return `out of contact for ${formatAge(ageS)}`;
+  if (speedKmh < 1) return 'standing — at a stop or in traffic';
+  if (speedKmh < 12) return 'rolling slowly';
+  if (speedKmh < 28) return 'moving in city traffic';
+  return 'making good time';
+}
+
+function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }): number {
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(b.lat - a.lat);
+  const dLon = toRad(b.lon - a.lon);
+  const s = Math.sin(dLat / 2) ** 2
+          + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
 
 let el: HTMLDivElement | null = null;
 let currentId: string | null = null;
@@ -36,19 +55,53 @@ function render(): void {
   const v = getVehicle(currentId);
   const body = el.querySelector('.drawer-content') as HTMLElement;
   if (!v) {
-    body.innerHTML = `<div class="drawer-empty">vehicle no longer in feed</div>`;
+    body.innerHTML = `<div class="drawer-empty">this bus is no longer in the feed.</div>`;
     return;
   }
   const age = ageSec(v.last_ping_ts);
   const routeLabel = v.route_name ? v.route_name : `Route ${v.route_id}`;
-  const agency = v.agency ?? 'Unknown';
-  const stale = age > 60;
+  const agencyLabel = v.agency
+    ? (v.agency === 'DTC' ? 'Delhi Transport Corporation' : 'DIMTS Cluster Bus')
+    : 'route not yet identified';
+  const status = statusLine(v.speed_kmh, age);
+  const trail = getTrail(v.id);
+  let trailDistanceKm = 0;
+  for (let i = 1; i < trail.length; i++) {
+    trailDistanceKm += distanceKm(trail[i - 1], trail[i]);
+  }
+  const minutesObserved = trail.length >= 2
+    ? Math.round((trail[trail.length - 1].ts - trail[0].ts) / 60)
+    : 0;
+
+  const agencyChip = v.agency
+    ? `<span class="chip chip-${v.agency.toLowerCase()}">${v.agency}</span>`
+    : `<span class="chip chip-unk">unidentified</span>`;
+
   body.innerHTML = `
     <div class="drawer-id">${v.id}</div>
     <div class="drawer-route">${routeLabel}</div>
-    <div class="drawer-row"><span>agency</span><b>${agency}</b></div>
-    <div class="drawer-row"><span>speed</span><b>${v.speed_kmh.toFixed(1)} km/h</b></div>
-    <div class="drawer-row"><span>bearing</span><b>${Math.round(v.bearing_deg)}°</b></div>
-    <div class="drawer-row"><span>last ping</span><b class="${stale ? 'stale' : ''}">${formatAge(age)}</b></div>
+    <div class="drawer-agency">${agencyChip}<span class="agency-name">${agencyLabel}</span></div>
+    <div class="drawer-status">${status}</div>
+
+    <div class="drawer-stat">
+      <div class="stat-val">${v.speed_kmh.toFixed(0)}<span class="stat-unit">km/h</span></div>
+      <div class="stat-label">live speed</div>
+    </div>
+    <div class="drawer-stat-row">
+      <div class="drawer-stat-mini">
+        <div class="stat-val-mini">${Math.round(v.bearing_deg)}°</div>
+        <div class="stat-label">heading</div>
+      </div>
+      <div class="drawer-stat-mini">
+        <div class="stat-val-mini">${trailDistanceKm.toFixed(1)}<span class="stat-unit-mini">km</span></div>
+        <div class="stat-label">trail · ${minutesObserved}m</div>
+      </div>
+      <div class="drawer-stat-mini">
+        <div class="stat-val-mini ${age > 60 ? 'stale' : ''}">${formatAge(age)}</div>
+        <div class="stat-label">last ping</div>
+      </div>
+    </div>
+
+    <div class="drawer-hint">press <kbd>esc</kbd> to release</div>
   `;
 }
