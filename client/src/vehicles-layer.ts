@@ -11,6 +11,7 @@ import { visibility as filterVisibility } from './filter-bar';
 import { getFollowedId } from './follow';
 import { buildRouteLayers } from './routes-layer';
 import { buildStopsLayer } from './stops-layer';
+import { buildAqiLayers } from './aqi-layer';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
@@ -79,9 +80,11 @@ export function installLayer(map: mapboxgl.Map): void {
     const followedId = getFollowedId();
     const routeLayers = buildRouteLayers(now);
     const stopsLayer = buildStopsLayer();
+    const aqiLayers = buildAqiLayers();
     overlay!.setProps({
       layers: [
-        // routes render first → stops → buses + halos on top
+        // aqi heatmap sits at the bottom; routes → stops → buses on top
+        ...aqiLayers,
         ...routeLayers,
         ...stopsLayer,
         new LineLayer<any>({

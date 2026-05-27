@@ -47,6 +47,26 @@ export async function fetchStopDetail(stop_id: string): Promise<StopDetail | nul
   return res.json();
 }
 
+export interface AqiStation {
+  lat: number; lon: number; name: string;
+  pm25: number; pm10: number; aqi: number;
+  category: string; category_color: string; ts: number;
+}
+
+export interface AqiPayload {
+  stations: AqiStation[];
+  city_avg_aqi: number;
+  city_avg_category: string;
+  city_avg_color: string;
+  last_updated: number;
+}
+
+export async function fetchAqi(): Promise<AqiPayload> {
+  const res = await fetch('/aqi');
+  if (!res.ok) throw new Error(`aqi ${res.status}`);
+  return res.json();
+}
+
 export interface SnapResult {
   geometry: { type: 'LineString'; coordinates: [number, number][] };
 }

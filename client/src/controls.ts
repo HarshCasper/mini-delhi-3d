@@ -1,6 +1,7 @@
 import type mapboxgl from 'mapbox-gl';
 import { CFG } from './config';
 import { togglePanel, closePanels } from './filter-bar';
+import * as aqi from './aqi-layer';
 
 interface ControlDef {
   title: string;
@@ -24,6 +25,7 @@ export function installControls(map: mapboxgl.Map): void {
     { title: 'Reset bearing to north', icon: compassIcon(), action: () => map.easeTo({ bearing: 0, pitch: CFG.defaultPitch, duration: 500 }) },
     'gap',
     { title: 'Toggle fullscreen', icon: fullscreenIcon(), action: toggleFullscreen },
+    { title: 'Air quality + emissions', icon: airIcon(), action: () => aqi.toggleAir(), toggleClass: 'air-on' },
     { title: 'Cinematic visibility', icon: eyeIcon(), action: () => document.body.classList.toggle('visibility-boost'), toggleClass: 'visibility-boost' },
     { title: 'Eco mode', icon: batteryIcon(), action: () => document.body.classList.toggle('eco-mode'), toggleClass: 'eco-mode' },
     'gap',
@@ -49,6 +51,10 @@ export function installControls(map: mapboxgl.Map): void {
       def.action();
       if (def.toggleClass) btn.classList.toggle('active', document.body.classList.contains(def.toggleClass));
     });
+    // honor initial state from persistence
+    if (def.toggleClass && document.body.classList.contains(def.toggleClass)) {
+      btn.classList.add('active');
+    }
     rail.appendChild(btn);
   }
 
@@ -91,6 +97,10 @@ function fullscreenIcon(): string {
 
 function eyeIcon(): string {
   return svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle>');
+}
+
+function airIcon(): string {
+  return svg('<path d="M3 8h11a3 3 0 1 0-3-3"></path><path d="M3 14h15a3 3 0 1 1-3 3"></path><path d="M3 11h17"></path>');
 }
 
 function batteryIcon(): string {
