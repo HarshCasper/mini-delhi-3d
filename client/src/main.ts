@@ -11,6 +11,7 @@ import { start as startTrail } from './trail';
 import * as filterBar from './filter-bar';
 import { install as installClock } from './clock';
 import { loadRoutes as loadRouteLayer } from './routes-layer';
+import { loadStops as loadStopsLayer, setZoom as setStopsZoom } from './stops-layer';
 import { installControls } from './controls';
 import { ageSec } from './freshness';
 import { CFG } from './config';
@@ -46,6 +47,9 @@ map.on('error', e => {
 map.on('load', () => {
   installLayer(map);
   void loadRouteLayer();
+  void loadStopsLayer();
+  setStopsZoom(map.getZoom());
+  map.on('zoom', () => setStopsZoom(map.getZoom()));
   follow.init(map);
   drawer.init();
   startTrail();
