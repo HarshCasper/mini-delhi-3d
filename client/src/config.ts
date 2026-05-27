@@ -1,7 +1,7 @@
 export const CFG = {
   // delhi NCR center (~connaught place)
   defaultCenter: [77.21, 28.61] as [number, number],
-  defaultZoom: 10.5,
+  defaultZoom: 11.4,
   defaultPitch: 60,
   defaultBearing: -15,
   // poll the server every 30s
@@ -14,11 +14,12 @@ export const CFG = {
   // when ghost: shrink the box slightly to indicate decay
   ghostScale: 0.7,
   // bus mesh dimensions (meters)
-  // intentionally chunky so the box reads at city zoom; ~3x real bus length
-  busLengthM: 28,
-  busWidthM: 10,
-  busHeightM: 10,
-  busZOffsetM: 32,
+  // intentionally massive (~10-15x real) so boxes read at city zoom; deck.gl
+  // sizes in real meters, so a 12m real bus = sub-pixel at z<14.
+  busLengthM: 120,
+  busWidthM: 50,
+  busHeightM: 60,
+  busZOffsetM: 40,
 };
 
 export const COLOR = {
