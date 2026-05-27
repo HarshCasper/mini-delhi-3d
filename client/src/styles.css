@@ -292,10 +292,8 @@ body.following #map {
   text-transform: uppercase;
 }
 
-/* drawer drifts left when air badge is visible to avoid overlap */
-body.air-on #drawer { right: 78px; }
-body.air-on #aqi-badge { right: 78px; top: 78px; }
-body.air-on.has-drawer-open #aqi-badge { display: none; }
+/* nudge the AQI badge below the drawer when both are open */
+#drawer.open ~ #aqi-badge { display: none; }
 
 #filter-bar {
   position: fixed;

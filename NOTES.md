@@ -203,6 +203,17 @@ Until then, product copy should say:
 - Endpoints: `/routes` (cached polylines), `/stops` (cached stop list with majority-agency), `/stops/:id` (detail).
 - Per-stop agency: majority vote across routes serving that stop. Tie → 'mixed'. No joins → 'unmapped'.
 
+## aqi + emissions (v2)
+
+- AQI data source: **open-meteo air-quality API** (`https://air-quality-api.open-meteo.com/v1/air-quality`). No API key needed. OpenAQ v3 requires a key and v1/v2 are retired.
+- Server samples 21 hard-coded lat/lon stations across NCR (matching CPCB monitor neighborhoods) and converts PM2.5 to CPCB-AQI bands. Poll cadence: every 15 min.
+- `GET /aqi` returns `{stations[], city_avg_aqi, city_avg_category, city_avg_color, last_updated}`.
+- Client renders the dome as `HeatmapLayer` from `@deck.gl/aggregation-layers`. Opacity 0.55, radius 220px, intensity 1.1 — tuned so it reads under the route lines.
+- The "Air" button on the right control rail toggles BOTH the AQI dome and the emissions wisps. State persisted to localStorage as `mini-delhi-3d:air-on`.
+- Top-right `#aqi-badge` shows the current city-avg AQI + category + colored left border keyed to severity. Hidden while drawer is open via body class.
+- Emissions plumes: per-bus, only render when Air is on AND speed_kmh > 6 AND not stale. Path length `min(160, 40 + speed * 3.2)` meters behind the bus along the negation of bearing.
+- CPCB color band reference: 0-50 #00E400, 51-100 #FFFF00, 101-200 #FF7E00, 201-300 #FF0000, 301-400 #8F3F97, 401+ #7E0023.
+
 ## stop pylons (v2)
 
 - `client/src/stops-layer.ts` renders 10,559 stops as deck.gl `ColumnLayer` (extruded cylinders).
