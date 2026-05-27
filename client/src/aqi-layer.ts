@@ -81,14 +81,14 @@ export function buildAqiLayers(): any[] {
       threshold: 0.03,
       // CPCB scale: 0 good, 100 satisfactory, 200 moderate, 300 poor, 400 very poor, 500 severe
       colorRange: [
-        [0, 228, 0, 0],      // 0 (transparent at low end)
-        [255, 255, 0, 120],  // satisfactory
-        [255, 126, 0, 150],  // moderate
-        [255, 0, 0, 170],    // poor
-        [143, 63, 151, 200], // very poor
-        [126, 0, 35, 220],   // severe
+        [0, 228, 0, 0],
+        [255, 255, 0, 150],
+        [255, 126, 0, 190],
+        [255, 0, 0, 215],
+        [143, 63, 151, 235],
+        [126, 0, 35, 250],
       ],
-      opacity: 0.45,
+      opacity: 0.55,
       pickable: false,
     }),
   ];
