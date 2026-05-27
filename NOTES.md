@@ -1,69 +1,244 @@
 # project notes
 
-just dumping things i need to remember while building.
+Working notes for `mini-delhi-3d`: a local, screenshare-grade Delhi live bus map inspired by Mini Tokyo 3D, but constrained by the OTD Delhi data model.
 
-## route join rate
+## otd documentation
 
-- realtime feed: 1071 unique route_ids
-- static routes.txt: 2403
-- overlap: 291 (~27%)
-- remaining 73% live routes have no static metadata — display as "Route {id}" gray
+- Docs page: `https://otd.delhi.gov.in/documentation/`
+- Static data page: `https://otd.delhi.gov.in/data/static`
+- Realtime access page: `https://otd.delhi.gov.in/data/realtime`
+- The docs only document one realtime endpoint:
+  - `https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb?key=<OTD_KEY>`
+- Probed nearby GTFS-RT-style endpoints:
+  - `/api/realtime/TripUpdates.pb` -> 404
+  - `/api/realtime/Alerts.pb` -> 404
+  - `/api/realtime/VehiclePositions` -> 404
+  - `/api/realtime/VehiclePositions.json` -> 404
+- Current conclusion: OTD exposes VehiclePositions only. No public TripUpdates, Alerts, JSON variant, or agency-specific realtime endpoint was found.
 
-## the otd feed
+## realtime feed shape
 
-- endpoint: `https://otd.delhi.gov.in/api/realtime/VehiclePositions.pb?key=<KEY>`
-- format: gtfs-realtime protobuf
-- ~3000 entities per snapshot
-- every entity has lat/lon/speed/timestamp/trip.route_id
-- **no bearing** — have to derive it
-- **no current_stop_sequence** — drawer can't show "next stop"
-- every trip is `schedule_relationship: ADDED` — basically treat realtime as ground truth
+- Format: GTFS-Realtime protobuf.
+- Feed header observed:
+  - `gtfs_realtime_version`: `2.0`
+  - `incrementality`: `FULL_DATASET`
+- Typical snapshot during investigation: about 4,800-5,000 vehicle entities.
+- Each entity generally has:
+  - `entity.id`
+  - `vehicle.trip.trip_id`
+  - `vehicle.trip.route_id`
+  - `vehicle.trip.start_time`
+  - `vehicle.trip.start_date`
+  - `vehicle.trip.schedule_relationship`
+  - `vehicle.position.latitude`
+  - `vehicle.position.longitude`
+  - `vehicle.position.speed`
+  - `vehicle.timestamp`
+  - `vehicle.vehicle.id`
+  - `vehicle.vehicle.label`
+- It does **not** include:
+  - `agency_id`
+  - `current_stop_sequence`
+  - next stop
+  - delay / schedule adherence
+  - route shape
+  - bearing / heading
+- `position.speed` is often `0` for every vehicle in a snapshot, so client-visible speed must be derived from successive GPS pings.
+- `trip.schedule_relationship` is mixed in practice. Earlier snapshots looked mostly `ADDED`; a later checked snapshot had roughly:
+  - `SCHEDULED`: 1,392
+  - `ADDED`: 3,459
+- Treat realtime as ground truth. Do not assume static schedules are aligned.
 
 ## static gtfs
 
-- bundle has no shapes.txt (the column exists in trips.txt but is empty)
-- only ~27% of live route_ids match static route_ids — numbering changed between 2024 export and now
-- v1 plan: skip static gtfs entirely except `routes.txt` for the agency color mapping
+- Downloaded from OTD Static Data via the site form.
+- Server response for `GTFS.zip`:
+  - `Last-Modified: Thu, 20 Jun 2024 11:06:39 GMT`
+  - size around 53 MB
+- The page says Static Data was last updated June 20, 2024.
+- Files in the current static bundle:
+  - `agency.txt`
+  - `calendar.txt`
+  - `routes.txt`
+  - `trips.txt`
+  - `stop_times.txt`
+  - `stops.txt`
+  - `fare_attributes.txt`
+  - `fare_rules.txt`
+- `routes.txt` has 2,403 route rows plus header.
+- `agency.txt` has DTC and DIMTS.
+- `trips.txt` has about 89k trip rows.
+- `stop_times.txt`, `fare_attributes.txt`, and `fare_rules.txt` are very large.
+- There is no useful `shapes.txt`; we cannot render route corridors from static GTFS.
 
-## snap upgrade
+## route / agency join reality
 
-- only the *currently followed* bus gets road-snapped via /snap → mapbox directions
-- result is the trail polyline rendered in cyan
-- everyone else stays linear-interp; cost stays near zero
-- proxy LRU-caches snaps by rounded coords
+The realtime feed has no agency field, so the only honest agency join is:
 
-## follow mode
+`VehiclePositions.vehicle.trip.route_id -> static routes.txt.route_id -> routes.txt.agency_id`
 
-- click any bus -> camera locks
-- ESC or click outside -> camera releases, returns to default
-- camera bearing is smoothed (shortest-arc lerp) to kill jitter from ping-derived bearing
-- followed-bus position can use snap geometry; everyone else stays linear
+Observed live snapshot during investigation:
 
-## freshness rules
+- Realtime entities: 4,851
+- Realtime entities with route_id: 4,851
+- Unique realtime route_ids: 1,357
+- Vehicle rows matched to static `routes.txt`: 1,344
+- Vehicle rows unmatched: 3,507
+- Unique route_ids matched to static DIMTS: 353
+- Unique route_ids matched to static DTC: 0
+- Unique route_ids unmatched: 1,004
 
-- fresh: age <= 60s
-- stale: 60s < age <= 300s — fade alpha + desaturate toward gray, shrink
-- ghost: age > 300s — server purges
-- both client and server agree on these thresholds via CFG
+Resulting agency counts:
 
-## rendering
+- DTC: 0
+- DIMTS: 1,344
+- Unknown / unmapped: 3,507
 
-- deck.gl SimpleMeshLayer with one luma CubeGeometry, 28x10x10m
-- one layer instance, ~3000 vehicles
-- render loop driven by requestAnimationFrame
-- interpolation in store.ts; positions come from snapshotForRender(now)
-- extra layers (trail, route lines) inject via setExtraLayers()
+## why dtc does not show up
+
+This is a data alignment problem, not a rendering problem.
+
+- Realtime `route_id` values observed: numeric range roughly `1..3304`.
+- Static DTC route IDs in OTD `routes.txt`: all are `>= 5000`.
+- Static DIMTS route IDs include many IDs in the realtime range.
+
+Static route ID distribution observed:
+
+- DTC:
+  - `<1000`: 0
+  - `1000..3304`: 0
+  - `3305..4999`: 0
+  - `>=5000`: 1,225
+- DIMTS:
+  - `<1000`: 399
+  - `1000..3304`: 417
+  - `3305..4999`: 0
+  - `>=5000`: 362
+
+Therefore, no current realtime route ID overlaps with static DTC route IDs. Any live vehicle that joins static GTFS joins DIMTS; everything else must be treated as unmapped.
+
+Do **not** label unknown vehicles as DTC. Some unknown vehicles may be DTC, but the current public OTD data does not prove that.
+
+## trip join reality
+
+Joining realtime `trip_id` to static `trips.txt` is not a viable workaround.
+
+Observed snapshot:
+
+- Realtime entities: 4,851
+- Static trips: about 89,393
+- Realtime `trip_id` values matching static `trips.txt`: 45
+- Matching trip IDs whose static route also matched realtime route: 45
+
+Conclusion: current realtime trip identifiers are also mostly from a newer/different operational namespace than the published static GTFS.
+
+## what data is lacking
+
+To classify DTC honestly, we need at least one of:
+
+- A current OTD static GTFS bundle whose `routes.txt` and `trips.txt` match the realtime feed.
+- `agency_id` or operator in `VehiclePositions`.
+- A current OTD route master table mapping realtime `route_id` to DTC/DIMTS.
+- A vehicle master table mapping bus registration / vehicle id to agency.
+- Separate DTC and DIMTS realtime endpoints or query filters.
+
+Until then, product copy should say:
+
+- `DIMTS` when static join proves DIMTS.
+- `Unmapped` or `Unknown` when static join fails.
+- Avoid implying unknown equals DTC.
+
+## current display policy
+
+- DTC chip can remain in the UI because static GTFS contains DTC routes, but it will often show `0`.
+- Layer panel should explain that the current OTD realtime route IDs join to DIMTS and unmapped routes only.
+- Drawer should display:
+  - Known agency when joined.
+  - `Unmapped` / `route not yet identified` when not joined.
+- Route label:
+  - Use static route name when joined.
+  - Else `Route {route_id}`.
+
+## speed strategy
+
+- OTD `position.speed` is frequently zero across the entire feed.
+- Server now normalizes speed:
+  - Use feed speed when it is non-zero.
+  - Otherwise derive speed from previous accepted ping using haversine distance / elapsed seconds.
+  - Clamp derived speed to a bus-plausible cap to hide GPS jumps.
+- Drawer wording:
+  - Fresh pings: `derived live speed`.
+  - Stale pings: `last observed speed`.
+
+## data quality
+
+- Keep only vehicles inside rough Delhi NCR bbox:
+  - lat `[28.30..28.95]`
+  - lon `[76.70..77.50]`
+- Drop pings implying more than 300 km/h before they enter bearing/speed buffers.
+- Keep unseen vehicles as ghosts for up to 5 minutes.
 
 ## bearing strategy
 
-- per-vehicle rolling buffer of last 5 pings
-- bearing = vector mean of pairwise bearings (smooths jitter at low speed)
-- vehicle at rest holds last known bearing (no recompute)
+- Realtime feed has no bearing.
+- Server maintains a rolling 5-ping buffer per vehicle.
+- Bearing is vector-mean of adjacent-pair bearings.
+- Vehicles at rest hold last known bearing.
+- Follow camera smooths bearing via shortest-arc interpolation to reduce jitter.
+
+## freshness rules
+
+- Fresh: age <= 60s.
+- Stale: 60s < age <= 300s.
+- Ghost: age > 300s, server purges.
+- Stale vehicles are dimmed/desaturated and should not count as actively moving in UI metrics.
+- Client also checks local age because a vehicle can age past 60s between server polls.
+
+## rendering
+
+- deck.gl `SimpleMeshLayer` renders one elongated bus mesh per vehicle.
+- `ScatterplotLayer` adds soft halos for legibility and picking.
+- `LineLayer` adds short motion streaks for fresh moving vehicles.
+- One overlay instance; layers update in a `requestAnimationFrame` loop.
+- `store.ts` interpolates vehicles between snapshots.
+- Search now fades non-matches instead of removing them entirely, preserving network context.
+
+## snap upgrade
+
+- Only the currently followed bus gets road-snapped through `/snap`.
+- `/snap` proxies Mapbox Directions and uses rounded-coordinate LRU cache.
+- Everyone else stays linear-interpolated to avoid cost and latency.
+- Trail uses road-snapped geometry when available, otherwise raw pings.
+
+## follow mode
+
+- Click a bus or use `surprise me` to follow.
+- ESC, drawer close, or map click releases follow mode.
+- Follow mode closes transient control panels so the drawer is the focus.
+- Camera locks near the bus, keeps pitch, and follows bearing.
+- Drawer shows compact route, agency, status, speed, heading, trail, and last ping.
+
+## ui direction
+
+- Mini Tokyo 3D inspiration: compact control rail, discoverable panels, dense map-first interface.
+- Implemented local equivalents:
+  - route search panel
+  - zoom controls
+  - north reset
+  - fullscreen
+  - visibility boost
+  - eco mode visual toggle
+  - layer panel
+  - tracking help panel
+  - info panel
+  - hover tooltip
+  - bottom telemetry strip
+- Do not add unsupported controls that imply unavailable data, such as schedule playback or underground mode, unless they are clearly visual-only.
 
 ## design choices locked in
 
-- thin node proxy, key never ships to browser
-- mapbox dark + 3d buildings, buses float above building tops
-- linear interp between pings for the crowd, mapbox directions snap only for the followed bus
-- 5min ghost dropout
-- desktop-first, mobile "don't crash"
+- Thin Node proxy; OTD and Mapbox keys never ship through server endpoints except the browser Mapbox token required by Mapbox GL.
+- Mapbox dark style with 3D buildings.
+- Always dark cinematic mode.
+- Desktop-first. Mobile should load without crashing, but rich mobile interaction is not v1.
+- No fake agency inference. Unknown remains unknown until OTD provides a reliable mapping.
