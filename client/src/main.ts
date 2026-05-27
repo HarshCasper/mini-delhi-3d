@@ -59,6 +59,7 @@ map.on('load', () => {
     if (overlay) attachPicking(map, overlay);
   }, 50);
   setPickHandler(id => { filterBar.closePanels(); follow.follow(id); drawer.show(id); });
+  setStopPickHandler(stopId => { filterBar.closePanels(); follow.unfollow(); void drawer.showStop(stopId); });
   setEmptyPickHandler(() => { follow.unfollow(); drawer.hide(); });
   filterBar.init();
   installControls(map);

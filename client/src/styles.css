@@ -213,6 +213,39 @@ body.following #map {
 }
 .drawer-empty { color: #6a7282; font-style: italic; }
 
+.stop-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  max-height: 380px;
+  overflow-y: auto;
+}
+.stop-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.stop-route {
+  color: #e6e6e6;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stop-near {
+  color: #8fd3ff;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+}
+.stop-near.stop-none { color: #5a626f; font-style: italic; }
+
 #filter-bar {
   position: fixed;
   bottom: 22px;
