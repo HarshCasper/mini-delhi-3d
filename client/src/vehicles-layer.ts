@@ -1,5 +1,6 @@
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
+import { ScatterplotLayer } from '@deck.gl/layers';
 import type mapboxgl from 'mapbox-gl';
 import { CFG, COLOR } from './config';
 import { busBox } from './mesh';
@@ -7,6 +8,7 @@ import { snapshotForRender } from './store';
 import { staleFactor } from './freshness';
 import { isIntroPlaying } from './intro';
 import { passes as passesFilter } from './filter-bar';
+import { getFollowedId } from './follow';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
@@ -57,22 +59,37 @@ export function installLayer(map: mapboxgl.Map): void {
     const now = performance.timeOrigin + performance.now();
     const all: Datum[] = snapshotForRender(now);
     const data = all.filter(d => passesFilter(d.v));
+    const followedId = getFollowedId();
     overlay!.setProps({
       layers: [
-        ...extraLayers,
+        // soft glow disc beneath each bus — gives weight on dark map and widens click target
+        new ScatterplotLayer<Datum>({
+          id: 'bus-halos',
+          data,
+          getPosition: d => [d.lon, d.lat, 1],
+          getRadius: d => (d.id === followedId ? 90 : 55),
+          radiusUnits: 'meters',
+          getFillColor: d => {
+            const c = d.v.agency ? COLOR[d.v.agency] : COLOR.Unknown;
+            const sf = staleFactor(d.v.last_ping_ts);
+            const a = Math.round(70 * (1 - sf) * fadeAlpha());
+            return [c[0], c[1], c[2], a];
+          },
+          pickable: true,
+          updateTriggers: { getRadius: followedId, getFillColor: now },
+        }),
         new SimpleMeshLayer<Datum>({
           id: 'buses',
           data,
           mesh: mesh as any,
           getPosition: d => [d.lon, d.lat, CFG.busZOffsetM],
-          // orientation is [pitchX, yawY, rollZ] in deck.gl mesh layer.
-          // bearing 0 = north; we negate yaw because deck.gl y-yaw is ccw from east.
           getOrientation: d => [0, -d.bearing, 90],
           getColor: d => colorFor(d.v),
           getScale: d => {
             const sf = staleFactor(d.v.last_ping_ts);
-            const s = 1 - sf * (1 - CFG.ghostScale);
-            return [s, s, s];
+            const base = 1 - sf * (1 - CFG.ghostScale);
+            const boost = d.id === followedId ? 1.6 : 1;
+            return [base * boost, base * boost, base * boost];
           },
           sizeScale: 1,
           pickable: true,
@@ -80,8 +97,10 @@ export function installLayer(map: mapboxgl.Map): void {
             getPosition: now,
             getOrientation: now,
             getColor: now,
+            getScale: followedId,
           },
         }),
+        ...extraLayers,
       ],
     });
     requestAnimationFrame(render);
