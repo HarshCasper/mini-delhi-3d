@@ -39,6 +39,32 @@ app.get<{ Querystring: { from?: string; to?: string } }>('/snap', async (req, re
   return result;
 });
 
+// route polylines (the network skeleton) — cached, never changes during a run
+let cachedRoutes: ReturnType<typeof getAllRoutePolylines> | null = null;
+app.get('/routes', async () => {
+  if (!cachedRoutes) cachedRoutes = getAllRoutePolylines();
+  return { routes: cachedRoutes };
+});
+
+// all stops with majority-agency tag
+let cachedStops: ReturnType<typeof getAllStops> | null = null;
+app.get('/stops', async () => {
+  if (!cachedStops) cachedStops = getAllStops();
+  return { stops: cachedStops };
+});
+
+app.get<{ Params: { stop_id: string } }>('/stops/:stop_id', async (req, reply) => {
+  const s = getStop(req.params.stop_id);
+  if (!s) return reply.code(404).send({ error: 'not found' });
+  return {
+    stop_id: req.params.stop_id,
+    name: s.name,
+    lat: s.lat,
+    lon: s.lon,
+    routes: getRoutesForStop(req.params.stop_id),
+  };
+});
+
 app.get('/stats', async () => {
   const snap = getSnapshot();
   let known = 0, stale = 0;
