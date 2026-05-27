@@ -13,13 +13,12 @@ export const CFG = {
   ghostAfterSec: 300,
   // when ghost: shrink the box slightly to indicate decay
   ghostScale: 0.7,
-  // bus mesh dimensions (meters). FLAT and ELONGATED so they read as vehicles
-  // from oblique camera angles. Real bus is ~12m long; we scale x6 for legibility
-  // and keep height extremely short so they look like cars/buses, not towers.
-  busLengthM: 80,
-  busWidthM: 26,
-  busHeightM: 12,
-  busZOffsetM: 6,
+  // bus mesh dimensions (meters). Kept close to a Delhi city bus; legibility
+  // comes from halos and motion streaks, not oversized geometry.
+  busLengthM: 15,
+  busWidthM: 4.2,
+  busHeightM: 3.8,
+  busZOffsetM: 2.2,
 };
 
 // brightened, slightly desaturated for cinematic dark theme legibility

@@ -33,7 +33,7 @@ function colorFor(v: Vehicle, emphasis = 1): [number, number, number, number] {
   const c = v.agency ? COLOR[v.agency] : COLOR.Unknown;
   const baseFresh = v.agency ? 245 : 165;
   const sf = staleFactor(v.last_ping_ts); // 0 fresh .. 1 ghost
-  const alpha = Math.round(baseFresh * emphasis * (1 - 0.7 * sf) * fadeAlpha());
+  const alpha = Math.min(255, Math.round(baseFresh * emphasis * (1 - 0.7 * sf) * fadeAlpha()));
   const mix = (channel: number) => Math.round(channel * (1 - 0.5 * sf) + 80 * 0.5 * sf);
   return [mix(c[0]), mix(c[1]), mix(c[2]), alpha];
 }
@@ -111,12 +111,12 @@ export function installLayer(map: mapboxgl.Map): void {
           id: 'bus-halos',
           data,
           getPosition: d => [d.lon, d.lat, 1],
-          getRadius: d => (d.id === followedId ? 95 : d.v.speed_kmh > 1 ? 62 : 42),
+          getRadius: d => (d.id === followedId ? 46 : d.v.speed_kmh > 1 ? 25 : 18),
           radiusUnits: 'meters',
           getFillColor: d => {
             const c = d.v.agency ? COLOR[d.v.agency] : COLOR.Unknown;
             const sf = staleFactor(d.v.last_ping_ts);
-            const a = Math.round(72 * d.emphasis * (1 - sf) * fadeAlpha());
+            const a = Math.round((d.id === followedId ? 78 : 48) * d.emphasis * (1 - sf) * fadeAlpha());
             return [c[0], c[1], c[2], a];
           },
           pickable: true,
@@ -127,12 +127,12 @@ export function installLayer(map: mapboxgl.Map): void {
           data,
           mesh: mesh as any,
           getPosition: d => [d.lon, d.lat, CFG.busZOffsetM],
-          getOrientation: d => [0, -d.bearing, 90],
-          getColor: d => colorFor(d.v, d.emphasis),
+          getOrientation: d => [0, -d.bearing, 0],
+          getColor: d => colorFor(d.v, d.id === followedId ? Math.max(1.25, d.emphasis) : d.emphasis),
           getScale: d => {
             const sf = staleFactor(d.v.last_ping_ts);
             const base = 1 - sf * (1 - CFG.ghostScale);
-            const boost = d.id === followedId ? 1.6 : 1;
+            const boost = d.id === followedId ? 1.25 : 1;
             return [base * boost, base * boost, base * boost];
           },
           sizeScale: 1,
