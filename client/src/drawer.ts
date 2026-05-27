@@ -27,6 +27,7 @@ let el: HTMLDivElement | null = null;
 let mode: DrawerMode = 'bus';
 let currentId: string | null = null;
 let currentStop: StopDetail | null = null;
+let stopRouteQuery = '';
 let liveTimer = 0;
 
 export function init(): void {
@@ -46,7 +47,7 @@ export function show(id: string): void {
   mode = 'bus';
   currentId = id;
   currentStop = null;
-  if (el) el.classList.add('open');
+  openDrawer();
   render();
   clearInterval(liveTimer);
   liveTimer = window.setInterval(render, 1000);
@@ -55,11 +56,16 @@ export function show(id: string): void {
 export async function showStop(stopId: string): Promise<void> {
   mode = 'stop';
   currentId = stopId;
-  if (el) el.classList.add('open');
+  stopRouteQuery = '';
+  openDrawer();
   // skeleton render before fetch
   const body = el?.querySelector('.drawer-content') as HTMLElement;
   if (body) body.innerHTML = `<div class="drawer-empty">loading stop…</div>`;
   const detail = await fetchStopDetail(stopId);
+  if (!detail) {
+    if (body) body.innerHTML = `<div class="drawer-empty">this stop could not be loaded.</div>`;
+    return;
+  }
   currentStop = detail;
   renderStop();
   clearInterval(liveTimer);
@@ -70,7 +76,13 @@ export function hide(): void {
   currentId = null;
   currentStop = null;
   if (el) el.classList.remove('open');
+  document.body.classList.remove('drawer-open');
   clearInterval(liveTimer);
+}
+
+function openDrawer(): void {
+  if (el) el.classList.add('open');
+  document.body.classList.add('drawer-open');
 }
 
 function render(): void {
@@ -135,8 +147,10 @@ function renderStop(): void {
   const body = el.querySelector('.drawer-content') as HTMLElement;
   const stop = currentStop;
   const all = getAll();
-  // for each route at the stop, find nearest live bus on that route
-  const rows = stop.routes.slice(0, 12).map(r => {
+  const query = stopRouteQuery.trim().toLowerCase();
+  // for each route at the stop, find nearest live bus on that route, then sort
+  // by live proximity so crowded stops show useful routes first.
+  const routeRows = stop.routes.map(r => {
     const onRoute = all.filter(v => v.route_id === r.route_id);
     let nearest: { v: typeof onRoute[number]; km: number } | null = null;
     for (const v of onRoute) {
@@ -144,6 +158,18 @@ function renderStop(): void {
       if (!nearest || km < nearest.km) nearest = { v, km };
     }
     const label = r.route_name ? r.route_name : `Route ${r.route_id}`;
+    return { route: r, label, nearest };
+  }).filter(row => {
+    if (!query) return true;
+    return `${row.route.route_id} ${row.label}`.toLowerCase().includes(query);
+  }).sort((a, b) => {
+    const ak = a.nearest ? a.nearest.km : Number.POSITIVE_INFINITY;
+    const bk = b.nearest ? b.nearest.km : Number.POSITIVE_INFINITY;
+    return ak - bk || a.label.localeCompare(b.label);
+  });
+
+  const visibleRows = routeRows.slice(0, 18);
+  const rows = visibleRows.map(({ route: r, label, nearest }) => {
     const chip = r.agency
       ? `<span class="chip chip-${r.agency.toLowerCase()}">${r.agency}</span>`
       : `<span class="chip chip-unk">?</span>`;
@@ -152,18 +178,30 @@ function renderStop(): void {
       : `<span class="stop-near stop-none">no live bus</span>`;
     return `<div class="stop-row">${chip}<span class="stop-route">${label}</span>${status}</div>`;
   });
-  const truncatedNote = stop.routes.length > 12
-    ? `<div class="drawer-hint">+${stop.routes.length - 12} more routes</div>`
+  const truncatedNote = routeRows.length > visibleRows.length
+    ? `<div class="drawer-hint">+${routeRows.length - visibleRows.length} more matching routes</div>`
     : '';
 
   body.innerHTML = `
     <div class="drawer-id">stop · ${stop.stop_id}</div>
     <div class="drawer-route">${stop.name || `Stop ${stop.stop_id}`}</div>
     <div class="drawer-status">${stop.routes.length} route${stop.routes.length === 1 ? '' : 's'} pass through here</div>
+    <input id="stop-route-search" class="drawer-search" autocomplete="off" placeholder="filter routes at this stop…" value="${escapeAttr(stopRouteQuery)}" />
     <div class="stop-rows">
-      ${rows.join('')}
+      ${rows.length ? rows.join('') : '<div class="drawer-empty">no matching routes.</div>'}
     </div>
     ${truncatedNote}
     <div class="drawer-hint">press <kbd>esc</kbd> to close</div>
   `;
+  body.querySelector<HTMLInputElement>('#stop-route-search')?.addEventListener('input', evt => {
+    stopRouteQuery = (evt.target as HTMLInputElement).value;
+    renderStop();
+    const input = body.querySelector<HTMLInputElement>('#stop-route-search');
+    input?.focus();
+    input?.setSelectionRange(stopRouteQuery.length, stopRouteQuery.length);
+  });
+}
+
+function escapeAttr(value: string): string {
+  return value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }

@@ -67,7 +67,10 @@ map.on('load', () => {
     if (follow.getFollowedId()) follow.unfollow();
     void drawer.showStop(stopId);
   });
-  setEmptyPickHandler(() => { follow.unfollow(); drawer.hide(); });
+  setEmptyPickHandler(() => {
+    if (follow.getFollowedId()) follow.unfollow();
+    else drawer.hide();
+  });
   filterBar.init();
   installControls(map);
   installClock();
@@ -97,5 +100,12 @@ map.on('load', () => {
 });
 
 window.addEventListener('keydown', e => {
-  if (e.key === 'Escape') { follow.unfollow(); drawer.hide(); }
+  if (e.key === 'Escape') {
+    if (document.activeElement instanceof HTMLInputElement) {
+      document.activeElement.blur();
+      filterBar.closePanels();
+    }
+    if (follow.getFollowedId()) follow.unfollow();
+    else drawer.hide();
+  }
 });

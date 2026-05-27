@@ -2,6 +2,7 @@
 import type mapboxgl from 'mapbox-gl';
 import { formatAge, ageSec } from './freshness';
 import type { Vehicle } from './types';
+import type { StopRecord } from './api';
 
 let onPick: ((id: string) => void) | null = null;
 let onStopPick: ((stopId: string) => void) | null = null;
@@ -45,7 +46,9 @@ export function attachPicking(map: mapboxgl.Map, overlay: any): void {
     const y = evt.clientY - rect.top;
     const info = overlay.pickObject({ x, y, layerIds: PICK_LAYERS, radius: 12 });
     map.getCanvas().style.cursor = info?.object ? 'pointer' : '';
-    if (info?.object) {
+    if (info?.object && info.layer?.id === 'stops') {
+      showStopTooltip(evt.clientX, evt.clientY, info.object);
+    } else if (info?.object?.v) {
       showTooltip(evt.clientX, evt.clientY, info.object.v);
     } else {
       hideTooltip();
@@ -69,4 +72,16 @@ function showTooltip(x: number, y: number, v: Vehicle): void {
 
 function hideTooltip(): void {
   tooltip?.classList.remove('show');
+}
+
+function showStopTooltip(x: number, y: number, stop: StopRecord): void {
+  if (!tooltip) return;
+  const agency = stop.agency === 'mixed' ? 'Mixed stop' : stop.agency === 'unmapped' ? 'Unmapped stop' : `${stop.agency} stop`;
+  tooltip.innerHTML = `
+    <div class="tip-id">stop · ${stop.stop_id}</div>
+    <div class="tip-route">${stop.name || `Stop ${stop.stop_id}`}</div>
+    <div class="tip-meta">${agency}</div>
+  `;
+  tooltip.style.transform = `translate(${x + 14}px, ${y + 14}px)`;
+  tooltip.classList.add('show');
 }

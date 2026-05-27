@@ -212,6 +212,21 @@ body.following #map {
   color: #8a93a3;
 }
 .drawer-empty { color: #6a7282; font-style: italic; }
+.drawer-search {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 12px;
+  padding: 9px 11px;
+  color: #e6edf7;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 8px;
+  outline: none;
+}
+.drawer-search:focus {
+  border-color: rgba(143, 211, 255, 0.5);
+  box-shadow: 0 0 0 2px rgba(143, 211, 255, 0.12);
+}
 
 .stop-rows {
   display: flex;
@@ -220,18 +235,24 @@ body.following #map {
   margin-top: 18px;
   padding-top: 18px;
   border-top: 1px solid rgba(255, 255, 255, 0.05);
-  max-height: 380px;
+  max-height: 340px;
   overflow-y: auto;
 }
 .stop-row {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 10px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "chip route"
+    ". status";
+  column-gap: 10px;
+  row-gap: 3px;
   align-items: center;
-  padding: 6px 0;
+  padding: 7px 0;
   font-size: 13px;
 }
+.stop-row .chip { grid-area: chip; }
 .stop-route {
+  grid-area: route;
   color: #e6e6e6;
   font-weight: 500;
   overflow: hidden;
@@ -239,12 +260,13 @@ body.following #map {
   white-space: nowrap;
 }
 .stop-near {
-  color: #8fd3ff;
+  grid-area: status;
+  color: #9edaff;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
 }
-.stop-near.stop-none { color: #5a626f; font-style: italic; }
+.stop-near.stop-none { color: #7d8796; font-style: italic; }
 
 #aqi-badge {
   position: fixed;
@@ -405,9 +427,11 @@ body.following #map {
   display: grid;
   gap: 7px;
 }
+body.drawer-open #control-rail,
 body.following #control-rail {
   right: 430px;
 }
+body.drawer-open #control-panels,
 body.following #control-panels {
   right: 484px;
 }
@@ -538,7 +562,9 @@ body.following #control-panels {
   #drawer { width: calc(100vw - 28px); }
   .brand, .metric-strip { display: none; }
   #control-rail,
+  body.drawer-open #control-rail,
   body.following #control-rail { right: 10px; top: 10px; }
   #control-panels,
+  body.drawer-open #control-panels,
   body.following #control-panels { right: 60px; top: 10px; width: calc(100vw - 78px); }
 }
