@@ -5,6 +5,7 @@ import { getSnapshot, startPolling } from './otd-poller.js';
 import { loadRoutes } from './enrichment.js';
 import { snap } from './snap-proxy.js';
 import { loadGtfs, getAllRoutePolylines, getAllStops, getRoutesForStop, getStop } from './gtfs.js';
+import { startAqiPolling, getAqi } from './aqi-poller.js';
 
 const app = Fastify({
   logger: {
@@ -65,6 +66,8 @@ app.get<{ Params: { stop_id: string } }>('/stops/:stop_id', async (req, reply) =
   };
 });
 
+app.get('/aqi', async () => getAqi());
+
 app.get('/stats', async () => {
   const snap = getSnapshot();
   let known = 0, stale = 0;
@@ -86,6 +89,7 @@ await loadGtfs();
 const key = process.env.OTD_KEY;
 if (!key) throw new Error('OTD_KEY missing');
 startPolling(key, 30_000);
+startAqiPolling();
 
 const port = Number(process.env.PORT ?? 4000);
 await app.listen({ port, host: '0.0.0.0' });
