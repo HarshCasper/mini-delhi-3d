@@ -4,7 +4,7 @@ import { ingest, getAll } from './store';
 import { installLayer, getOverlay } from './vehicles-layer';
 import { playIntro } from './intro';
 import { createStatusBar, setStatus } from './overlay-ui';
-import { attachPicking, setEmptyPickHandler, setPickHandler } from './picking';
+import { attachPicking, setEmptyPickHandler, setPickHandler, setStopPickHandler } from './picking';
 import * as follow from './follow';
 import * as drawer from './drawer';
 import { start as startTrail } from './trail';
