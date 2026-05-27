@@ -12,6 +12,7 @@ import { getFollowedId } from './follow';
 import { buildRouteLayers } from './routes-layer';
 import { buildStopsLayer } from './stops-layer';
 import { buildAqiLayers } from './aqi-layer';
+import { buildEmissionsLayers } from './emissions-layer';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
@@ -81,12 +82,14 @@ export function installLayer(map: mapboxgl.Map): void {
     const routeLayers = buildRouteLayers(now);
     const stopsLayer = buildStopsLayer();
     const aqiLayers = buildAqiLayers();
+    const emissionsLayers = buildEmissionsLayers();
     overlay!.setProps({
       layers: [
-        // aqi heatmap sits at the bottom; routes → stops → buses on top
+        // aqi heatmap at bottom, then routes, stops, emissions, buses on top
         ...aqiLayers,
         ...routeLayers,
         ...stopsLayer,
+        ...emissionsLayers,
         new LineLayer<any>({
           id: 'bus-motion-streaks',
           data: moving,
