@@ -6,7 +6,22 @@ import { fetchRoutes, type RouteGeometry } from './api';
 import { COLOR } from './config';
 
 let routes: RouteGeometry[] = [];
+let processedRoutes: ProcessedRoute[] = [];
 let loaded = false;
+let lastPulseTick = -1;
+let cachedPulseData: PulseDatum[] = [];
+
+interface ProcessedRoute extends RouteGeometry {
+  color: [number, number, number];
+  phase: number;
+  cum: number[];
+  total: number;
+}
+
+interface PulseDatum {
+  route: ProcessedRoute;
+  path: [number, number][];
+}
 
 // rotate base agency color by a small per-route hue delta so neighboring routes are distinguishable.
 function hueShift(rgb: [number, number, number], deltaDeg: number): [number, number, number] {
@@ -55,19 +70,20 @@ export async function loadRoutes(): Promise<void> {
   if (loaded) return;
   const { routes: rs } = await fetchRoutes();
   routes = rs;
+  processedRoutes = routes.map(processRoute);
   loaded = true;
   console.log(`routes layer: ${routes.length} polylines loaded`);
 }
 
 export function buildRouteLayers(now: number): any[] {
-  if (!routes.length) return [];
+  if (!processedRoutes.length) return [];
   // base ambient line layer
-  const base = new PathLayer<RouteGeometry>({
+  const base = new PathLayer<ProcessedRoute>({
     id: 'route-skeleton',
-    data: routes,
+    data: processedRoutes,
     getPath: (d: any) => d.coordinates,
     getColor: (d: any) => {
-      const c = routeColor(d);
+      const c = d.color;
       return [c[0], c[1], c[2], 55];
     },
     getWidth: 1.4,
@@ -82,23 +98,23 @@ export function buildRouteLayers(now: number): any[] {
   // a sub-segment between t0 and t1. Implemented by slicing coordinates per frame.
   const PULSE_PERIOD = 8000;
   const PULSE_LEN = 0.12; // fraction of the route covered by the pulse head
-  const pulseData = routes.map(r => {
-    // each route has its own phase based on hash(route_id) so the city twinkles
-    let h = 0;
-    for (let i = 0; i < r.route_id.length; i++) h = (h * 31 + r.route_id.charCodeAt(i)) | 0;
-    const phase = (Math.abs(h) % 1000) / 1000;
-    const t = ((now / PULSE_PERIOD) + phase) % 1;
-    const start = Math.max(0, t - PULSE_LEN);
-    const end = t;
-    return { r, start, end };
-  });
+  const pulseTick = Math.floor(now / 80);
+  if (pulseTick !== lastPulseTick) {
+    lastPulseTick = pulseTick;
+    cachedPulseData = processedRoutes.map(route => {
+      const t = ((now / PULSE_PERIOD) + route.phase) % 1;
+      const start = Math.max(0, t - PULSE_LEN);
+      const end = t;
+      return { route, path: slicePolyline(route, start, end) };
+    });
+  }
 
-  const pulse = new PathLayer<any>({
+  const pulse = new PathLayer<PulseDatum>({
     id: 'route-pulses',
-    data: pulseData,
-    getPath: (d: any) => slicePolyline(d.r.coordinates, d.start, d.end),
+    data: cachedPulseData,
+    getPath: (d: any) => d.path,
     getColor: (d: any) => {
-      const c = routeColor(d.r);
+      const c = d.route.color;
       return [Math.min(255, c[0] + 50), Math.min(255, c[1] + 50), Math.min(255, c[2] + 50), 180];
     },
     getWidth: 2.4,
@@ -106,34 +122,46 @@ export function buildRouteLayers(now: number): any[] {
     capRounded: true,
     jointRounded: true,
     parameters: { depthTest: false },
-    updateTriggers: { getPath: Math.floor(now / 80) },
+    updateTriggers: { getPath: pulseTick },
   });
 
   return [base, pulse];
 }
 
 // slice a polyline by normalized [start..end] fractions of total length
-function slicePolyline(coords: [number, number][], start: number, end: number): [number, number][] {
-  if (coords.length < 2 || end <= start) return [coords[0], coords[0]];
-  // precompute cumulative lengths
+function processRoute(route: RouteGeometry): ProcessedRoute {
   let total = 0;
   const cum: number[] = [0];
-  for (let i = 1; i < coords.length; i++) {
-    const dx = coords[i][0] - coords[i - 1][0];
-    const dy = coords[i][1] - coords[i - 1][1];
+  for (let i = 1; i < route.coordinates.length; i++) {
+    const dx = route.coordinates[i][0] - route.coordinates[i - 1][0];
+    const dy = route.coordinates[i][1] - route.coordinates[i - 1][1];
     total += Math.hypot(dx, dy);
     cum.push(total);
   }
-  if (total === 0) return [coords[0], coords[0]];
-  const startD = start * total;
-  const endD = end * total;
+  let h = 0;
+  for (let i = 0; i < route.route_id.length; i++) h = (h * 31 + route.route_id.charCodeAt(i)) | 0;
+  return {
+    ...route,
+    color: routeColor(route),
+    phase: (Math.abs(h) % 1000) / 1000,
+    cum,
+    total,
+  };
+}
+
+function slicePolyline(route: ProcessedRoute, start: number, end: number): [number, number][] {
+  const coords = route.coordinates;
+  if (coords.length < 2 || end <= start) return [coords[0], coords[0]];
+  if (route.total === 0) return [coords[0], coords[0]];
+  const startD = start * route.total;
+  const endD = end * route.total;
   const out: [number, number][] = [];
   // find or interpolate the start point
-  out.push(pointAt(coords, cum, startD));
-  for (let i = 1; i < cum.length; i++) {
-    if (cum[i] > startD && cum[i] < endD) out.push(coords[i]);
+  out.push(pointAt(coords, route.cum, startD));
+  for (let i = 1; i < route.cum.length; i++) {
+    if (route.cum[i] > startD && route.cum[i] < endD) out.push(coords[i]);
   }
-  out.push(pointAt(coords, cum, endD));
+  out.push(pointAt(coords, route.cum, endD));
   return out;
 }
 
