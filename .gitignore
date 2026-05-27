@@ -8,3 +8,5 @@ build/
 .vite/
 .cache/
 coverage/
+tasks.md
+.playwright-mcp/
