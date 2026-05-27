@@ -9,6 +9,7 @@ import { staleFactor } from './freshness';
 import { isIntroPlaying } from './intro';
 import { visibility as filterVisibility } from './filter-bar';
 import { getFollowedId } from './follow';
+import { buildRouteLayers } from './routes-layer';
 import type { Vehicle } from './types';
 
 interface Datum { id: string; lat: number; lon: number; bearing: number; v: Vehicle; }
@@ -75,8 +76,11 @@ export function installLayer(map: mapboxgl.Map): void {
       .filter(d => d.emphasis > 0);
     const moving = data.filter(d => staleFactor(d.v.last_ping_ts) === 0 && d.v.speed_kmh > 1 && d.emphasis >= 1);
     const followedId = getFollowedId();
+    const routeLayers = buildRouteLayers(now);
     overlay!.setProps({
       layers: [
+        // routes render first → buses + halos on top
+        ...routeLayers,
         new LineLayer<any>({
           id: 'bus-motion-streaks',
           data: moving,

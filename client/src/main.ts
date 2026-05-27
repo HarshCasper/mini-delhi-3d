@@ -10,6 +10,7 @@ import * as drawer from './drawer';
 import { start as startTrail } from './trail';
 import * as filterBar from './filter-bar';
 import { install as installClock } from './clock';
+import { loadRoutes as loadRouteLayer } from './routes-layer';
 import { installControls } from './controls';
 import { ageSec } from './freshness';
 import { CFG } from './config';
@@ -44,6 +45,7 @@ map.on('error', e => {
 
 map.on('load', () => {
   installLayer(map);
+  void loadRouteLayer();
   follow.init(map);
   drawer.init();
   startTrail();
