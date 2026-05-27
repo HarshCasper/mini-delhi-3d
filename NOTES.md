@@ -194,6 +194,22 @@ Until then, product copy should say:
 - Stale vehicles are dimmed/desaturated and should not count as actively moving in UI metrics.
 - Client also checks local age because a vehicle can age past 60s between server polls.
 
+## gtfs pipeline (v2)
+
+- Server loads `stops.txt`, `trips.txt`, `stop_times.txt` at boot via streaming readline (no full-file buffer).
+- Boot time: ~1.5s on M-series Mac. Memory: ~500MB peak during stop_times scan, ~200MB steady state.
+- Per-route polyline = the LONGEST trip per route_id, ordered stop_ids resolved to lat/lon. ~2,400 routes with geometry.
+- `stop_times.txt` is 136MB so NOT committed; `server/scripts/fetch-gtfs.sh` re-downloads from OTD via CSRF form POST.
+- Endpoints: `/routes` (cached polylines), `/stops` (cached stop list with majority-agency), `/stops/:id` (detail).
+- Per-stop agency: majority vote across routes serving that stop. Tie → 'mixed'. No joins → 'unmapped'.
+
+## route layer rendering
+
+- `client/src/routes-layer.ts` uses two deck.gl PathLayers.
+- Base ambient: width 1.4px, alpha 55, agency-tinted with route_id hash hue micro-variation (±15°).
+- Pulse: width 2.4px, alpha 180, head 12% of polyline length, period 8s, phase-shifted per route_id so the city twinkles instead of pulsing in unison.
+- Pulse slice computed each frame via cumulative-length interp; updateTrigger keyed on `floor(now/80)` for ~12fps pulse refresh (smooth enough, cheap).
+
 ## rendering
 
 - deck.gl `SimpleMeshLayer` renders one elongated bus mesh per vehicle.
