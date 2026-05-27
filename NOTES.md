@@ -203,6 +203,14 @@ Until then, product copy should say:
 - Endpoints: `/routes` (cached polylines), `/stops` (cached stop list with majority-agency), `/stops/:id` (detail).
 - Per-stop agency: majority vote across routes serving that stop. Tie → 'mixed'. No joins → 'unmapped'.
 
+## stop pylons (v2)
+
+- `client/src/stops-layer.ts` renders 10,559 stops as deck.gl `ColumnLayer` (extruded cylinders).
+- Visible only at `map.getZoom() >= 14`. We listen on `map.on('zoom')` and toggle a `zoomEnabled` flag the render loop reads.
+- Per-stop majority-agency color (DTC red, DIMTS amber, mixed warm-tan, unmapped cool-gray).
+- Click handling: picking.ts now identifies layer.id === 'stops' and dispatches to `setStopPickHandler`. Important: do NOT call `follow.unfollow()` unless already following — it eases the camera back to default and confuses stop interaction.
+- Drawer has two modes (`bus` and `stop`). `showStop()` fetches `/stops/:id`, renders stop name + up-to-12 routes + nearest live bus per route (haversine-min across `getAll()` filtered by route_id).
+
 ## route layer rendering
 
 - `client/src/routes-layer.ts` uses two deck.gl PathLayers.
