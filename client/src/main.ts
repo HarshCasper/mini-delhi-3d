@@ -4,12 +4,14 @@ import { ingest, getAll } from './store';
 import { installLayer, getOverlay } from './vehicles-layer';
 import { playIntro } from './intro';
 import { createStatusBar, setStatus } from './overlay-ui';
-import { attachPicking, setPickHandler } from './picking';
+import { attachPicking, setEmptyPickHandler, setPickHandler } from './picking';
 import * as follow from './follow';
 import * as drawer from './drawer';
 import { start as startTrail } from './trail';
 import * as filterBar from './filter-bar';
 import { install as installClock } from './clock';
+import { installControls } from './controls';
+import { ageSec } from './freshness';
 import { CFG } from './config';
 import './styles.css';
 
@@ -23,6 +25,7 @@ async function pollOnce(): Promise<void> {
   try {
     const snap = await fetchVehicles();
     ingest(snap, CFG.segmentMs);
+    filterBar.updateFromVehicles(snap.vehicles);
     consecutiveFailures = 0;
     setStatus(statusBar, `${snap.vehicles.length} buses live`, true);
     setTimeout(() => setStatus(statusBar, '', false), 1800);
@@ -49,18 +52,20 @@ map.on('load', () => {
     const overlay = getOverlay();
     if (overlay) attachPicking(map, overlay);
   }, 50);
-  setPickHandler(id => { follow.follow(id); drawer.show(id); });
+  setPickHandler(id => { filterBar.closePanels(); follow.follow(id); drawer.show(id); });
+  setEmptyPickHandler(() => { follow.unfollow(); drawer.hide(); });
   filterBar.init();
+  installControls(map);
   installClock();
   filterBar.onRandomClick(() => {
     // pool of moving buses, weighted by speed for drama
-    const all = getAll().filter(v => v.speed_kmh > 5 && !v.stale);
+    const all = getAll().filter(v => v.speed_kmh > 5 && ageSec(v.last_ping_ts) <= 60);
     if (!all.length) {
       // fallback: any vehicle at all
       const any = getAll();
       if (any.length) {
         const pick = any[Math.floor(Math.random() * any.length)];
-        follow.follow(pick.id); drawer.show(pick.id);
+        filterBar.closePanels(); follow.follow(pick.id); drawer.show(pick.id);
       }
       return;
     }
@@ -68,7 +73,7 @@ map.on('load', () => {
     let r = Math.random() * total;
     for (const v of all) {
       r -= v.speed_kmh;
-      if (r <= 0) { follow.follow(v.id); drawer.show(v.id); return; }
+      if (r <= 0) { filterBar.closePanels(); follow.follow(v.id); drawer.show(v.id); return; }
     }
   });
   // poll once immediately so vehicles are queued when the camera arrives

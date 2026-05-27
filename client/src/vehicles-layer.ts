@@ -1,13 +1,13 @@
 import { MapboxOverlay } from '@deck.gl/mapbox';
 import { SimpleMeshLayer } from '@deck.gl/mesh-layers';
-import { ScatterplotLayer } from '@deck.gl/layers';
+import { LineLayer, ScatterplotLayer } from '@deck.gl/layers';
 import type mapboxgl from 'mapbox-gl';
 import { CFG, COLOR } from './config';
 import { busBox } from './mesh';
 import { snapshotForRender } from './store';
 import { staleFactor } from './freshness';
 import { isIntroPlaying } from './intro';
-import { passes as passesFilter } from './filter-bar';
+import { visibility as filterVisibility } from './filter-bar';
 import { getFollowedId } from './follow';
 import type { Vehicle } from './types';
 
@@ -25,13 +25,25 @@ function fadeAlpha(): number {
   return introFade;
 }
 
-function colorFor(v: Vehicle): [number, number, number, number] {
+function colorFor(v: Vehicle, emphasis = 1): [number, number, number, number] {
   const c = v.agency ? COLOR[v.agency] : COLOR.Unknown;
-  const baseFresh = v.agency ? 235 : 180;
+  const baseFresh = v.agency ? 245 : 165;
   const sf = staleFactor(v.last_ping_ts); // 0 fresh .. 1 ghost
-  const alpha = Math.round(baseFresh * (1 - 0.7 * sf) * fadeAlpha());
+  const alpha = Math.round(baseFresh * emphasis * (1 - 0.7 * sf) * fadeAlpha());
   const mix = (channel: number) => Math.round(channel * (1 - 0.5 * sf) + 80 * 0.5 * sf);
   return [mix(c[0]), mix(c[1]), mix(c[2]), alpha];
+}
+
+function tailPosition(d: Datum): [number, number, number] {
+  const meters = Math.min(110, 35 + d.v.speed_kmh * 2.2);
+  const rad = ((d.bearing + 180) * Math.PI) / 180;
+  const latMeters = 111_320;
+  const lonMeters = 111_320 * Math.cos((d.lat * Math.PI) / 180);
+  return [
+    d.lon + (Math.sin(rad) * meters) / lonMeters,
+    d.lat + (Math.cos(rad) * meters) / latMeters,
+    CFG.busZOffsetM,
+  ];
 }
 
 let overlay: MapboxOverlay | null = null;
@@ -58,33 +70,52 @@ export function installLayer(map: mapboxgl.Map): void {
     lastRender = ts;
     const now = performance.timeOrigin + performance.now();
     const all: Datum[] = snapshotForRender(now);
-    const data = all.filter(d => passesFilter(d.v));
+    const data = all
+      .map(d => ({ ...d, emphasis: filterVisibility(d.v) }))
+      .filter(d => d.emphasis > 0);
+    const moving = data.filter(d => staleFactor(d.v.last_ping_ts) === 0 && d.v.speed_kmh > 1 && d.emphasis >= 1);
     const followedId = getFollowedId();
     overlay!.setProps({
       layers: [
+        new LineLayer<any>({
+          id: 'bus-motion-streaks',
+          data: moving,
+          getSourcePosition: d => tailPosition(d),
+          getTargetPosition: d => [d.lon, d.lat, CFG.busZOffsetM],
+          getColor: d => colorFor(d.v, 0.55),
+          getWidth: d => (d.id === followedId ? 5 : 2),
+          widthUnits: 'pixels',
+          pickable: false,
+          updateTriggers: {
+            getSourcePosition: now,
+            getTargetPosition: now,
+            getColor: now,
+            getWidth: followedId,
+          },
+        }),
         // soft glow disc beneath each bus — gives weight on dark map and widens click target
-        new ScatterplotLayer<Datum>({
+        new ScatterplotLayer<any>({
           id: 'bus-halos',
           data,
           getPosition: d => [d.lon, d.lat, 1],
-          getRadius: d => (d.id === followedId ? 90 : 55),
+          getRadius: d => (d.id === followedId ? 95 : d.v.speed_kmh > 1 ? 62 : 42),
           radiusUnits: 'meters',
           getFillColor: d => {
             const c = d.v.agency ? COLOR[d.v.agency] : COLOR.Unknown;
             const sf = staleFactor(d.v.last_ping_ts);
-            const a = Math.round(70 * (1 - sf) * fadeAlpha());
+            const a = Math.round(72 * d.emphasis * (1 - sf) * fadeAlpha());
             return [c[0], c[1], c[2], a];
           },
           pickable: true,
           updateTriggers: { getRadius: followedId, getFillColor: now },
         }),
-        new SimpleMeshLayer<Datum>({
+        new SimpleMeshLayer<any>({
           id: 'buses',
           data,
           mesh: mesh as any,
           getPosition: d => [d.lon, d.lat, CFG.busZOffsetM],
           getOrientation: d => [0, -d.bearing, 90],
-          getColor: d => colorFor(d.v),
+          getColor: d => colorFor(d.v, d.emphasis),
           getScale: d => {
             const sf = staleFactor(d.v.last_ping_ts);
             const base = 1 - sf * (1 - CFG.ghostScale);

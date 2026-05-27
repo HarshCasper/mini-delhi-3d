@@ -4,7 +4,7 @@ import { unfollow } from './follow';
 
 // derive a friendly status sentence from speed + freshness
 function statusLine(speedKmh: number, ageS: number): string {
-  if (ageS > 60) return `out of contact for ${formatAge(ageS)}`;
+  if (ageS > 60) return `out of contact for ${formatAge(ageS).replace(' ago', '')}`;
   if (speedKmh < 1) return 'standing — at a stop or in traffic';
   if (speedKmh < 12) return 'rolling slowly';
   if (speedKmh < 28) return 'moving in city traffic';
@@ -64,6 +64,7 @@ function render(): void {
     ? (v.agency === 'DTC' ? 'Delhi Transport Corporation' : 'DIMTS Cluster Bus')
     : 'route not yet identified';
   const status = statusLine(v.speed_kmh, age);
+  const speedLabel = age > 60 ? 'last observed speed' : 'derived live speed';
   const trail = getTrail(v.id);
   let trailDistanceKm = 0;
   for (let i = 1; i < trail.length; i++) {
@@ -85,7 +86,7 @@ function render(): void {
 
     <div class="drawer-stat">
       <div class="stat-val">${v.speed_kmh.toFixed(0)}<span class="stat-unit">km/h</span></div>
-      <div class="stat-label">live speed</div>
+      <div class="stat-label">${speedLabel}</div>
     </div>
     <div class="drawer-stat-row">
       <div class="drawer-stat-mini">
