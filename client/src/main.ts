@@ -9,12 +9,14 @@ import * as follow from './follow';
 import * as drawer from './drawer';
 import { start as startTrail } from './trail';
 import * as filterBar from './filter-bar';
+import { install as installClock } from './clock';
 import { CFG } from './config';
 import './styles.css';
 
 const statusBar = createStatusBar();
 
 const map = createMap('map');
+(window as any).__map = map;
 
 let consecutiveFailures = 0;
 async function pollOnce(): Promise<void> {
@@ -49,6 +51,7 @@ map.on('load', () => {
   }, 50);
   setPickHandler(id => { follow.follow(id); drawer.show(id); });
   filterBar.init();
+  installClock();
   filterBar.onRandomClick(() => {
     // pool of moving buses, weighted by speed for drama
     const all = getAll().filter(v => v.speed_kmh > 5 && !v.stale);
