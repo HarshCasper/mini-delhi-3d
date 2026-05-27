@@ -31,7 +31,6 @@ export function createMap(container: string): mapboxgl.Map {
 }
 
 function addBuildings(map: mapboxgl.Map): void {
-  // composite source ships with the dark style; pull building polygons.
   const layers = map.getStyle().layers;
   const labelLayer = layers.find(
     (l: any) => l.type === 'symbol' && l.layout && l.layout['text-field'],
@@ -43,12 +42,20 @@ function addBuildings(map: mapboxgl.Map): void {
       'source-layer': 'building',
       filter: ['==', 'extrude', 'true'],
       type: 'fill-extrusion',
-      minzoom: 12,
+      minzoom: 11,
       paint: {
-        'fill-extrusion-color': '#1a1f2b',
+        // height-shaded: short buildings stay dim, tall ones glow lighter
+        'fill-extrusion-color': [
+          'interpolate', ['linear'], ['get', 'height'],
+          0, '#2a3140',
+          30, '#3d4660',
+          80, '#5a6582',
+          200, '#7c87a8',
+        ],
         'fill-extrusion-height': ['get', 'height'],
         'fill-extrusion-base': ['get', 'min_height'],
-        'fill-extrusion-opacity': 0.85,
+        'fill-extrusion-opacity': 0.92,
+        'fill-extrusion-ambient-occlusion-intensity': 0.4,
       },
     },
     labelLayer?.id,
