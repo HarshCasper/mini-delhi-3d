@@ -13,13 +13,12 @@ export const CFG = {
   ghostAfterSec: 300,
   // when ghost: shrink the box slightly to indicate decay
   ghostScale: 0.7,
-  // bus mesh dimensions (meters)
-  // intentionally massive (~10-15x real) so boxes read at city zoom; deck.gl
-  // sizes in real meters, so a 12m real bus = sub-pixel at z<14.
-  busLengthM: 120,
-  busWidthM: 50,
-  busHeightM: 60,
-  busZOffsetM: 40,
+  // bus mesh dimensions (meters) — intentionally chunky; real buses (~12m)
+  // are sub-pixel at city zoom. Tuned for default zoom ~11.
+  busLengthM: 220,
+  busWidthM: 100,
+  busHeightM: 120,
+  busZOffsetM: 80,
 };
 
 export const COLOR = {
