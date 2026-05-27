@@ -49,36 +49,52 @@ export async function loadGtfs(): Promise<void> {
   });
 
   // stop_times.txt: trip_id,arrival_time,departure_time,stop_id,stop_sequence
-  // collect per-trip ordered stop_ids, then per-route pick the longest
+  // The OTD file is grouped by trip_id. Stream one trip at a time and keep
+  // only the longest representative trip per route instead of retaining all
+  // 4.5M stop_time rows in memory.
   const stopTimesPath = join(dir, 'stop_times.txt');
   if (!existsSync(stopTimesPath)) {
     console.warn('stop_times.txt missing; run server/scripts/fetch-gtfs.sh to download');
     finalize(t0);
     return;
   }
-  // tripId -> sparse array of [seq, stop_id]
-  const perTrip = new Map<string, Array<[number, string]>>();
+  const routeLongest = new Map<string, number>();
+  const closedTrips = new Set<string>();
+  let repeatedTripRows = 0;
+  let currentTripId = '';
+  let currentStopSeq: Array<[number, string]> = [];
+
+  const flushTrip = () => {
+    if (!currentTripId || currentStopSeq.length === 0) return;
+    const trip = trips.get(currentTripId);
+    if (trip?.route_id) {
+      const cur = routeLongest.get(trip.route_id) ?? 0;
+      if (currentStopSeq.length > cur) {
+        routeLongest.set(trip.route_id, currentStopSeq.length);
+        currentStopSeq.sort((a, b) => a[0] - b[0]);
+        routeToStopIds.set(trip.route_id, currentStopSeq.map(s => s[1]));
+      }
+    }
+    closedTrips.add(currentTripId);
+  };
+
   await readCsv(stopTimesPath, row => {
     const trip_id = row[0];
     const stop_id = row[3];
     const seq = Number(row[4]);
     if (!trip_id || !stop_id || !Number.isFinite(seq)) return;
-    let arr = perTrip.get(trip_id);
-    if (!arr) { arr = []; perTrip.set(trip_id, arr); }
-    arr.push([seq, stop_id]);
-  });
-
-  // for each route, find the longest representative trip
-  const routeLongest = new Map<string, number>();
-  for (const [trip_id, stopSeq] of perTrip) {
-    const trip = trips.get(trip_id);
-    if (!trip || !trip.route_id) continue;
-    const cur = routeLongest.get(trip.route_id) ?? 0;
-    if (stopSeq.length > cur) {
-      routeLongest.set(trip.route_id, stopSeq.length);
-      stopSeq.sort((a, b) => a[0] - b[0]);
-      routeToStopIds.set(trip.route_id, stopSeq.map(s => s[1]));
+    if (trip_id !== currentTripId) {
+      flushTrip();
+      currentTripId = trip_id;
+      currentStopSeq = [];
+      if (closedTrips.has(trip_id)) repeatedTripRows++;
     }
+    currentStopSeq.push([seq, stop_id]);
+  });
+  flushTrip();
+
+  if (repeatedTripRows > 0) {
+    console.warn(`stop_times.txt had ${repeatedTripRows} rows for non-contiguous trips; route geometry may be incomplete`);
   }
 
   // inverse index: per stop -> set of routes
